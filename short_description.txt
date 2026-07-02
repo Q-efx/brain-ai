@@ -1,0 +1,1 @@
+brain-ai emulates a mind as a society of AI agents. A Consciousness meta-reasoner (claude-fable-5) reads a live stream of perception plus every region's streaming output, then spawns, kills, re-tasks, or focuses specialized brain regions (claude-opus-4-8) running concurrently. Killed regions carry over state, so respawns continue instead of cold-starting.
