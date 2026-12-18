@@ -4,6 +4,8 @@ Date: 2026-12-18. Baseline: main commit 97ce3cca50c8c4de18794527815dc8f20c6e8ff1
 
 ## Results
 
+**Follow-up:** [80 real OpenAI calls](LIVE_BENCHMARK.md) found much higher Decisions input overhead and more review escalation than assumed here. The following replay remains an offline historical result.
+
 A paired 16-event workload, four policies, three repetitions each (192 event trials). The same pilot observations drive the route selection for both fast-router and Decisions comparisons; the baseline assumes correct deep-only answers. All policies preserved the expected route labels in replay (not an independent live model-quality benchmark).
 
 The real Brain AI controller builds prompts and calls a scripted deep/fast provider; the Decisions middleware sends actual typed HTTP requests to a localhost mock. Token estimates use the generic o200k_base tokenizer on compact JSON request bodies (not actual Anthropic or Decisions billing). Deep/fast output units are assumed 256/96 per call. Decisions output is not charged according to the official guide, so the estimated billable-token-volume metric excludes its output; this metric is **not dollars or actual total generated tokens**. Latency uses deliberately injected service delays of 100 ms deep, 30 ms fast, and 10 ms Decisions plus measured local Python/HTTP overhead. Real service latency is unknown. No OpenAI or Anthropic live provider call was made.

@@ -31,7 +31,7 @@ The fast/slow simulation below is a hypothesis, not a measured improvement.
 
 A typed choice/score/predicate decision layer is a candidate between the local watchdog and deep overseer. On 16 synthetic traces, a real Luna agent acting as a proxy classified 16/16 choices and 48/48 binary predicates correctly; score level matched 11/16. Twelve offline engineering tests passed, including the actual runtime kill bridge. In a separate 192-event replay, local gates plus Decisions reduced estimated billable-token volume by 15.8% and simulated local time by 29.4% versus the existing fast-JSON router under explicit latency and completion assumptions. Compared with always-deep supervision the reductions were 38.8% and 47.5%.
 
-See [middleware prototype and test details](experiments/decisions/README.md) and [performance replay, CSV and sensitivity analysis](experiments/decisions/PERFORMANCE.md). No live Decisions endpoint or provider billing was measured; the middleware is not yet a production runtime component.
+See [middleware prototype and test details](experiments/decisions/README.md) and [performance replay, CSV and sensitivity analysis](experiments/decisions/PERFORMANCE.md). The historical replay is simulated. A subsequent [80-call live OpenAI benchmark](experiments/decisions/LIVE_BENCHMARK.md) found that local gates + Luna JSON (reasoning none) + Sol fallback preserved 16/16 pilot labels while using 36.8% fewer provider-reported tokens, 32.3% less summed client latency and 23.1% lower estimated standard-rate cost than Luna JSON + Sol without those gates. Five-question Decisions had zero output tokens but more input tokens and escalations. The middleware is not yet a production runtime component.
 
 ## Overseer fault-injection benchmark (2026-12-18)
 

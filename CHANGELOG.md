@@ -2,6 +2,12 @@
 
 Changes to this project are documented here.
 
+## [Unreleased] - Live OpenAI routing benchmark
+
+- Added 80 real API calls across original and optimized routes, sanitized provider usage/timing records, paired policy replay, price estimates and offline regression tests.
+- Local gates + Luna JSON with reasoning none + Sol achieved 16/16 pilot labels, 36.8% fewer reported tokens, 32.3% less summed client latency and 23.1% lower estimated cost than the ungated fast-JSON baseline.
+- Decisions used more input tokens and escalated more often; compact prompts also produced two refusals. No production runtime changes. [Live findings](experiments/decisions/LIVE_BENCHMARK.md).
+
 ## [Unreleased] - Decisions middleware experiments
 
 - Added choice, score and predicate prototype, 16-case model-agent pilot, mock HTTP transport, runtime kill bridge and live API runner.

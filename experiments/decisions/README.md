@@ -63,7 +63,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 experiments/decisions/runtime_bridge_test.py
 
 The HTTP mock requires only the Python standard library. The runtime bridge uses the project's PyYAML dependency and existing optional SDK stub.
 
-### Live API measurement (not run)
+### Live API measurement
+
+The [live 80-call OpenAI benchmark](LIVE_BENCHMARK.md) records real Decisions and Responses usage, timings and accuracy. Local-first Luna JSON with reasoning disabled was the best cost/accuracy tradeoff on this small pilot. The one-model runner below remains available for separate testing.
 
 No OpenAI API key was configured. The opt-in runner sends precisely 16 requests with synthetic example traces, prints response usage and request latency, and saves raw answers; run with your authorized key configured in the environment (do not enter or store it in code/chat).
 
