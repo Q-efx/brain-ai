@@ -1,5 +1,15 @@
 # brain-ai
 
+## TL;DR
+
+- **Idea:** a brain-inspired multi-agent runtime where an overseer coordinates concurrent specialist agents, recruits deeper reasoning only when needed, and stops stalled or runaway work.
+- **Implemented:** uncertainty-aware routing, a shared bounded evidence ledger, task mailboxes, a global resource budget, and event-driven supervision.
+- **Best live result:** across 80 real OpenAI API calls on 16 synthetic scenarios, local gates + GPT-6 Luna JSON (reasoning disabled) + GPT-6.2 Sol fallback achieved **16/16 correct routing outcomes**, using **36.8% fewer tokens**, **32.3% less summed API latency**, and **23.1% lower estimated cost** than the ungated Luna + Sol router. [Live benchmark](experiments/decisions/LIVE_BENCHMARK.md)
+- **Loop protection:** a local progress monitor cut synthetic runaway output by **93.75%** and elapsed time by **92.1%** in fault-injection tests. [Overseer benchmark](experiments/overseer/README.md)
+- **Recommendation:** enforce local limits first, use a fast JSON router for routine decisions, and escalate uncertainty to a stronger model. The five-question Decisions API was faster per request but consumed more input tokens and escalated more often in this pilot.
+
+These results are promising, not proof of production-wide savings: the live benchmark used synthetic traces, not full agent workloads; the OpenAI routing variants and local progress monitor remain experimental rather than integrated into the Anthropic runtime.
+
 A small runtime that emulates a **mind as a society of agents**. One meta-reasoning
 model plays **Consciousness**; a handful of specialized models play **brain regions**.
 Consciousness never perceives, speaks, or acts itself — it reads a continuous stream
