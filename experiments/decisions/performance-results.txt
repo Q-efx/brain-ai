@@ -1,0 +1,24 @@
+Paired workload: 16 snapshots × 4 strategies × 3 repetitions. All route outcomes preserved in replay.
+Assumed service latency (ms): deep=100, fast=30, Decisions=10. Assumed output units: deep=256, fast=96. No live provider calls.
+Input estimates count compact serialized request bodies using o200k_base, not provider tokenizer.
+policy | deep_calls | fast_calls | decisions_calls | deep_input_est | fast_input_est | decisions_input_est | deep_output_assumed | fast_output_assumed | billable_volume_est | serialized_input_bytes | elapsed_ms
+deep_only | 16.0 | 0.0 | 0.0 | 19864.0 | 0.0 | 0.0 | 4096.0 | 0.0 | 23960.0 | 88070.0 | 1626.2
+fast_json_router | 7.0 | 16.0 | 0.0 | 8694.0 | 5400.0 | 0.0 | 1792.0 | 1536.0 | 17422.0 | 60910.0 | 1208.7
+decisions_all | 7.0 | 0.0 | 16.0 | 9002.0 | 0.0 | 5644.0 | 1792.0 | 0.0 | 16438.0 | 69929.0 | 928.4
+local_then_decisions | 7.0 | 0.0 | 11.0 | 9002.0 | 0.0 | 3875.0 | 1792.0 | 0.0 | 14669.0 | 60496.0 | 853.2
+fast_json_router vs deep only: deep_calls reduction 56.2% billable_volume_est reduction 27.3% elapsed_ms reduction 25.7%
+decisions_all vs deep only: deep_calls reduction 56.2% billable_volume_est reduction 31.4% elapsed_ms reduction 42.9%
+local_then_decisions vs deep only: deep_calls reduction 56.2% billable_volume_est reduction 38.8% elapsed_ms reduction 47.5%
+decisions_all vs fast JSON: billable_volume_est reduction 5.6% elapsed_ms reduction 23.2%
+local_then_decisions vs fast JSON: billable_volume_est reduction 15.8% elapsed_ms reduction 29.4%
+Serial latency sensitivity (assume deep 100 ms and JSON 30 ms; vary Decisions service time):
+5 ms {'deep_only': 1600, 'fast_json_router': 1180, 'decisions_all': 780, 'local_then_decisions': 755}
+10 ms {'deep_only': 1600, 'fast_json_router': 1180, 'decisions_all': 860, 'local_then_decisions': 810}
+20 ms {'deep_only': 1600, 'fast_json_router': 1180, 'decisions_all': 1020, 'local_then_decisions': 920}
+30 ms {'deep_only': 1600, 'fast_json_router': 1180, 'decisions_all': 1180, 'local_then_decisions': 1030}
+50 ms {'deep_only': 1600, 'fast_json_router': 1180, 'decisions_all': 1500, 'local_then_decisions': 1250}
+100 ms {'deep_only': 1600, 'fast_json_router': 1180, 'decisions_all': 2300, 'local_then_decisions': 1800}
+Output sensitivity (hold request estimates fixed; vary deep and fast completion lengths):
+64 32 {'deep_only': 20888, 'fast_json_router': 15054, 'decisions_all': 15094, 'local_then_decisions': 13325}
+256 96 {'deep_only': 23960, 'fast_json_router': 17422, 'decisions_all': 16438, 'local_then_decisions': 14669}
+1024 256 {'deep_only': 36248, 'fast_json_router': 25358, 'decisions_all': 21814, 'local_then_decisions': 20045}

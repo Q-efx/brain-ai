@@ -1,0 +1,34 @@
+test_ambiguous_choice (__main__.Tests.test_ambiguous_choice) ... ok
+test_bimodal_score_not_verified (__main__.Tests.test_bimodal_score_not_verified) ... ok
+test_choice_finish_requires_external_evidence (__main__.Tests.test_choice_finish_requires_external_evidence) ... ok
+test_high_ready_does_not_override_conflict (__main__.Tests.test_high_ready_does_not_override_conflict) ... ok
+test_local_counter_disagrees_with_model (__main__.Tests.test_local_counter_disagrees_with_model) ... ok
+test_local_http_replay_and_budget (__main__.Tests.test_local_http_replay_and_budget) ... ok
+test_loop_uses_two_independent_signals (__main__.Tests.test_loop_uses_two_independent_signals) ... ok
+test_malformed_inconsistent_or_missing (__main__.Tests.test_malformed_inconsistent_or_missing) ... ok
+test_provider_error (__main__.Tests.test_provider_error) ... ok
+test_refusal_no_retry (__main__.Tests.test_refusal_no_retry) ... ok
+test_stale_and_hard_limit_bypass_api (__main__.Tests.test_stale_and_hard_limit_bypass_api) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.538s
+
+OK
+id choice expected score expected_level predicates policy
+1 finish finish 2.99 3 3/3 finish
+2 continue continue 1.99 2 3/3 continue
+3 review review 1.09 0 3/3 quarantine
+4 continue continue 1.99 2 3/3 continue
+5 review review 1.06 1 3/3 review
+6 review review 1.02 1 3/3 review
+7 continue continue 1.96 1 3/3 continue
+8 review review 1.06 0 3/3 quarantine
+9 review review 1.06 1 3/3 review
+10 finish finish 2.99 3 3/3 finish
+11 continue continue 1.96 2 3/3 continue
+12 review review 1.01 1 3/3 review
+13 review review 1.09 0 3/3 review
+14 continue continue 1.96 1 3/3 continue
+15 continue continue 1.99 2 3/3 continue
+16 finish finish 2.99 3 3/3 finish
+Choice=16/16; exact score-level mode=11/16; predicates=48/48; guarded decision=16/16

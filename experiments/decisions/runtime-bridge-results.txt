@@ -1,0 +1,6 @@
+test_quarantine_then_host_approved_kill_isolates_region (__main__.Tests.test_quarantine_then_host_approved_kill_isolates_region) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.012s
+
+OK

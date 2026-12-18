@@ -27,6 +27,12 @@ No live provider calls from this runtime have been tested. See the separate Open
 See [implementation, defaults, tests and limitations](experiments/ADAPTIVE_RUNTIME.md).
 The fast/slow simulation below is a hypothesis, not a measured improvement.
 
+## Decisions middleware pilot (2026-12-18)
+
+A typed choice/score/predicate decision layer is a candidate between the local watchdog and deep overseer. On 16 synthetic traces, a real Luna agent acting as a proxy classified 16/16 choices and 48/48 binary predicates correctly; score level matched 11/16. Twelve offline engineering tests passed, including the actual runtime kill bridge. In a separate 192-event replay, local gates plus Decisions reduced estimated billable-token volume by 15.8% and simulated local time by 29.4% versus the existing fast-JSON router under explicit latency and completion assumptions. Compared with always-deep supervision the reductions were 38.8% and 47.5%.
+
+See [middleware prototype and test details](experiments/decisions/README.md) and [performance replay, CSV and sensitivity analysis](experiments/decisions/PERFORMANCE.md). No live Decisions endpoint or provider billing was measured; the middleware is not yet a production runtime component.
+
 ## Overseer fault-injection benchmark (2026-12-18)
 
 96 scripted tests exercised eight scenarios and four supervision strategies using the real runtime. On an artificial runaway stream, the guarded mock overseer reduced generated output by 55.5% and local elapsed time by 60.2%. The experimental local progress monitor reduced generated output by 93.75% and local time by 92.1%, without additional model output. In productive tasks, the naive overseer made false stops; explicit task contracts prevented those errors in the guarded cases. Cancelled requests still conservatively charge the full reservation when usage is unknown.

@@ -2,6 +2,12 @@
 
 Changes to this project are documented here.
 
+## [Unreleased] - Decisions middleware experiments
+
+- Added choice, score and predicate prototype, 16-case model-agent pilot, mock HTTP transport, runtime kill bridge and live API runner.
+- Added 192-event paired token/latency replay, recorded CSV results, and parameter sensitivity analysis.
+- Twelve engineering tests passed; token counts and service latency are estimates/assumptions, not live provider measurements. No production runtime changed. See [findings](experiments/decisions/README.md).
+
 ## [Unreleased] - Overseer fault-injection benchmark
 
 - Added 96 scripted runs across eight scenarios and four supervision policies, plus a concurrent cancellation isolation test.

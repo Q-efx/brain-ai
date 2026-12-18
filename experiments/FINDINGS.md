@@ -1,6 +1,6 @@
 # Brain AI: initial experiments
 
-For the follow-up implementation and verification, see [Adaptive runtime](ADAPTIVE_RUNTIME.md). This file records the first experiment's historical baseline. The subsequent [OpenAI model pilot](openai_benchmark/README.md) records real model-agent answers and offline router replay. The [overseer fault-injection benchmark](overseer/README.md) tests runaway/stalled streams and supervision overhead.
+For the follow-up implementation and verification, see [Adaptive runtime](ADAPTIVE_RUNTIME.md). This file records the first experiment's historical baseline. The subsequent [OpenAI model pilot](openai_benchmark/README.md) records real model-agent answers and offline router replay. The [overseer fault-injection benchmark](overseer/README.md) tests runaway/stalled streams and supervision overhead. The [Decisions middleware pilot](decisions/README.md) and [performance replay](decisions/PERFORMANCE.md) compare typed judgment with deep/fast routing.
 
 Based on Q-efx/brain-ai, commit d521cf8be440cba3b8a7f431fd958eeb35b482b7. Experimental branch; the lifecycle candidate is already applied to orchestrator.py. The main branch is not changed.
 
