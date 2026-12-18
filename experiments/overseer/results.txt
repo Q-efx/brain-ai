@@ -1,0 +1,30 @@
+case,policy,median synthetic total output units,median runtime charged units,median local ms,kills,completed
+normal                   no_overseer          128   128    57.9 0/3 3/3
+normal                   naive_overseer       176   176    74.4 0/3 3/3
+normal                   guarded_overseer     176   176    74.2 0/3 3/3
+productive_long          no_overseer          576   576   258.5 0/3 3/3
+productive_long          naive_overseer       672   672   285.1 0/3 3/3
+productive_long          guarded_overseer     672   672   285.0 0/3 3/3
+runaway_repeat           no_overseer         1024  1024   460.8 0/3 3/3
+runaway_repeat           naive_overseer       456  1176   183.1 3/3 0/3
+runaway_repeat           guarded_overseer     456  1176   183.3 3/3 0/3
+stalled                  no_overseer           16  1024  1402.0 0/3 0/3
+stalled                  naive_overseer       192  1200   295.2 3/3 0/3
+stalled                  guarded_overseer     192  1200   293.9 3/3 0/3
+recoverable_pause        no_overseer          192   192   637.6 0/3 3/3
+recoverable_pause        naive_overseer       192  1200   293.5 3/3 0/3
+recoverable_pause        guarded_overseer     360   360   655.2 0/3 3/3
+intentional_repeat       no_overseer          512   512   232.5 0/3 3/3
+intentional_repeat       naive_overseer       456  1176   183.8 3/3 0/3
+intentional_repeat       guarded_overseer     608   608   256.4 0/3 3/3
+slow_reasoning           no_overseer          128   128   558.7 0/3 3/3
+slow_reasoning           naive_overseer       176  1200   387.1 3/3 0/3
+slow_reasoning           guarded_overseer     272   272   575.8 0/3 3/3
+repeated_with_progress   no_overseer          512   512   231.3 0/3 3/3
+repeated_with_progress   naive_overseer       608   608   257.0 0/3 3/3
+repeated_with_progress   guarded_overseer     608   608   255.8 0/3 3/3
+runaway_repeat naive_overseer total_units reduction=55.5% local_ms reduction=60.3% charged_units reduction=-14.8%
+runaway_repeat guarded_overseer total_units reduction=55.5% local_ms reduction=60.2% charged_units reduction=-14.8%
+stalled naive_overseer total_units reduction=-1100.0% local_ms reduction=78.9% charged_units reduction=-17.2%
+stalled guarded_overseer total_units reduction=-1100.0% local_ms reduction=79.0% charged_units reduction=-17.2%
+All guarded stop / normal completion invariants passed.

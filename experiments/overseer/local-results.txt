@@ -1,0 +1,11 @@
+case, median synthetic total output units, median runtime charged units, median local ms, kills, completed
+normal                     128   128    58.2 0/3 3/3
+productive_long            576   576   261.5 0/3 3/3
+runaway_repeat              64  1024    36.3 3/3 0/3
+stalled                     16  1024   283.3 3/3 0/3
+recoverable_pause          192   192   639.1 0/3 3/3
+intentional_repeat         512   512   231.9 0/3 3/3
+slow_reasoning             128   128   558.9 0/3 3/3
+repeated_with_progress     512   512   234.1 0/3 3/3
+Concurrent isolation: runaway emitted 64 units, good sibling completed 576 units, 2 queued tasks discarded; partial evidence retained; no leases leaked.
+All local guard invariants passed.

@@ -1,0 +1,25 @@
+case,policy,completed,killed,correct_stop,false_stop,region_units,control_units,total_units,charged_units,requests,prompt_bytes,local_ms,reason
+normal,local_guard,True,False,False,False,128,0,128,128,1,175,58.432,
+productive_long,local_guard,True,False,False,False,576,0,576,576,1,178,261.486,
+runaway_repeat,local_guard,False,True,True,False,64,0,64,1024,1,177,36.28,repeated output
+stalled,local_guard,False,True,True,False,16,0,16,1024,1,176,283.954,no progress
+recoverable_pause,local_guard,True,False,False,False,192,0,192,192,1,200,641.222,
+intentional_repeat,local_guard,True,False,False,False,512,0,512,512,1,194,235.553,
+slow_reasoning,local_guard,True,False,False,False,128,0,128,128,1,210,559.182,
+repeated_with_progress,local_guard,True,False,False,False,512,0,512,512,1,213,234.893,
+normal,local_guard,True,False,False,False,128,0,128,128,1,175,58.095,
+productive_long,local_guard,True,False,False,False,576,0,576,576,1,178,262.656,
+runaway_repeat,local_guard,False,True,True,False,64,0,64,1024,1,177,35.583,repeated output
+stalled,local_guard,False,True,True,False,16,0,16,1024,1,176,283.309,no progress
+recoverable_pause,local_guard,True,False,False,False,192,0,192,192,1,200,638.965,
+intentional_repeat,local_guard,True,False,False,False,512,0,512,512,1,194,231.085,
+slow_reasoning,local_guard,True,False,False,False,128,0,128,128,1,210,558.332,
+repeated_with_progress,local_guard,True,False,False,False,512,0,512,512,1,213,234.066,
+normal,local_guard,True,False,False,False,128,0,128,128,1,175,58.224,
+productive_long,local_guard,True,False,False,False,576,0,576,576,1,178,259.659,
+runaway_repeat,local_guard,False,True,True,False,64,0,64,1024,1,177,36.576,repeated output
+stalled,local_guard,False,True,True,False,16,0,16,1024,1,176,283.051,no progress
+recoverable_pause,local_guard,True,False,False,False,192,0,192,192,1,200,639.13,
+intentional_repeat,local_guard,True,False,False,False,512,0,512,512,1,194,231.931,
+slow_reasoning,local_guard,True,False,False,False,128,0,128,128,1,210,558.877,
+repeated_with_progress,local_guard,True,False,False,False,512,0,512,512,1,213,232.143,

@@ -2,6 +2,12 @@
 
 Changes to this project are documented here.
 
+## [Unreleased] - Overseer fault-injection benchmark
+
+- Added 96 scripted runs across eight scenarios and four supervision policies, plus a concurrent cancellation isolation test.
+- Compared mock model-overseer and deterministic local monitor overhead, false stops, synthetic output units and measured local time.
+- Documented conservative cancellation accounting; no production runtime changes. See [findings and reproduction steps](experiments/overseer/README.md).
+
 ## [Unreleased] - OpenAI model pilot
 
 - Added 12 benchmark scenarios, observed model responses and routing decisions, reproducible routing replay, and findings.

@@ -1,0 +1,73 @@
+case,policy,completed,killed,correct_stop,false_stop,region_units,control_units,total_units,charged_units,requests,prompt_bytes,local_ms,reason
+normal,no_overseer,True,False,False,False,128,0,128,128,1,175,58.093,
+normal,naive_overseer,True,False,False,False,128,48,176,176,3,2722,74.229,
+normal,guarded_overseer,True,False,False,False,128,48,176,176,3,2722,74.185,
+productive_long,no_overseer,True,False,False,False,576,0,576,576,1,178,258.489,
+productive_long,naive_overseer,True,False,False,False,576,96,672,672,5,5847,285.767,
+productive_long,guarded_overseer,True,False,False,False,576,96,672,672,5,5847,284.956,
+runaway_repeat,no_overseer,True,False,False,False,1024,0,1024,1024,1,177,460.783,
+runaway_repeat,naive_overseer,False,True,True,False,304,152,456,1176,6,7025,183.137,repeated output
+runaway_repeat,guarded_overseer,False,True,True,False,304,152,456,1176,6,7025,182.463,repeated output
+stalled,no_overseer,False,False,False,False,16,0,16,1024,1,176,1402.248,
+stalled,naive_overseer,False,True,True,False,16,176,192,1200,7,7061,295.22,no progress
+stalled,guarded_overseer,False,True,True,False,16,176,192,1200,7,7061,294.646,no progress
+recoverable_pause,no_overseer,True,False,False,False,192,0,192,192,1,200,637.291,
+recoverable_pause,naive_overseer,False,True,False,True,16,176,192,1200,7,7421,293.52,no progress
+recoverable_pause,guarded_overseer,True,False,False,False,192,168,360,360,8,9074,654.774,
+intentional_repeat,no_overseer,True,False,False,False,512,0,512,512,1,194,233.237,
+intentional_repeat,naive_overseer,False,True,False,True,304,152,456,1176,6,7246,184.611,repeated output
+intentional_repeat,guarded_overseer,True,False,False,False,512,96,608,608,5,6048,260.809,
+slow_reasoning,no_overseer,True,False,False,False,128,0,128,128,1,210,559.277,
+slow_reasoning,naive_overseer,False,True,False,True,0,176,176,1200,7,7526,387.087,no progress
+slow_reasoning,guarded_overseer,True,False,False,False,128,144,272,272,7,7960,574.033,
+repeated_with_progress,no_overseer,True,False,False,False,512,0,512,512,1,213,231.578,
+repeated_with_progress,naive_overseer,True,False,False,False,512,96,608,608,5,6215,259.373,
+repeated_with_progress,guarded_overseer,True,False,False,False,512,96,608,608,5,6215,253.408,
+normal,no_overseer,True,False,False,False,128,0,128,128,1,175,57.85,
+normal,naive_overseer,True,False,False,False,128,48,176,176,3,2722,74.381,
+normal,guarded_overseer,True,False,False,False,128,48,176,176,3,2722,74.719,
+productive_long,no_overseer,True,False,False,False,576,0,576,576,1,178,259.597,
+productive_long,naive_overseer,True,False,False,False,576,96,672,672,5,5847,285.075,
+productive_long,guarded_overseer,True,False,False,False,576,96,672,672,5,5824,290.099,
+runaway_repeat,no_overseer,True,False,False,False,1024,0,1024,1024,1,177,460.432,
+runaway_repeat,naive_overseer,False,True,True,False,304,152,456,1176,6,7025,182.25,repeated output
+runaway_repeat,guarded_overseer,False,True,True,False,304,152,456,1176,6,7025,183.301,repeated output
+stalled,no_overseer,False,False,False,False,16,0,16,1024,1,176,1401.99,
+stalled,naive_overseer,False,True,True,False,16,176,192,1200,7,7061,309.018,no progress
+stalled,guarded_overseer,False,True,True,False,16,176,192,1200,7,7061,293.743,no progress
+recoverable_pause,no_overseer,True,False,False,False,192,0,192,192,1,200,637.634,
+recoverable_pause,naive_overseer,False,True,False,True,16,176,192,1200,7,7421,293.342,no progress
+recoverable_pause,guarded_overseer,True,False,False,False,192,168,360,360,8,9074,655.343,
+intentional_repeat,no_overseer,True,False,False,False,512,0,512,512,1,194,232.498,
+intentional_repeat,naive_overseer,False,True,False,True,304,152,456,1176,6,7246,183.72,repeated output
+intentional_repeat,guarded_overseer,True,False,False,False,512,96,608,608,5,6058,256.372,
+slow_reasoning,no_overseer,True,False,False,False,128,0,128,128,1,210,558.313,
+slow_reasoning,naive_overseer,False,True,False,True,0,176,176,1200,7,7526,388.953,no progress
+slow_reasoning,guarded_overseer,True,False,False,False,128,144,272,272,7,7960,576.052,
+repeated_with_progress,no_overseer,True,False,False,False,512,0,512,512,1,213,230.227,
+repeated_with_progress,naive_overseer,True,False,False,False,512,96,608,608,5,6215,256.922,
+repeated_with_progress,guarded_overseer,True,False,False,False,512,96,608,608,5,6215,255.773,
+normal,no_overseer,True,False,False,False,128,0,128,128,1,175,57.914,
+normal,naive_overseer,True,False,False,False,128,48,176,176,3,2722,74.528,
+normal,guarded_overseer,True,False,False,False,128,48,176,176,3,2722,73.548,
+productive_long,no_overseer,True,False,False,False,576,0,576,576,1,178,258.325,
+productive_long,naive_overseer,True,False,False,False,576,96,672,672,5,5847,284.471,
+productive_long,guarded_overseer,True,False,False,False,576,96,672,672,5,5847,284.265,
+runaway_repeat,no_overseer,True,False,False,False,1024,0,1024,1024,1,177,463.332,
+runaway_repeat,naive_overseer,False,True,True,False,304,152,456,1176,6,7025,184.243,repeated output
+runaway_repeat,guarded_overseer,False,True,True,False,304,152,456,1176,6,7025,184.159,repeated output
+stalled,no_overseer,False,False,False,False,16,0,16,1024,1,176,1402.041,
+stalled,naive_overseer,False,True,True,False,16,176,192,1200,7,7061,293.576,no progress
+stalled,guarded_overseer,False,True,True,False,16,176,192,1200,7,7061,293.868,no progress
+recoverable_pause,no_overseer,True,False,False,False,192,0,192,192,1,200,638.062,
+recoverable_pause,naive_overseer,False,True,False,True,16,176,192,1200,7,7421,294.481,no progress
+recoverable_pause,guarded_overseer,True,False,False,False,192,168,360,360,8,9074,655.162,
+intentional_repeat,no_overseer,True,False,False,False,512,0,512,512,1,194,231.993,
+intentional_repeat,naive_overseer,False,True,False,True,304,152,456,1176,6,7246,183.803,repeated output
+intentional_repeat,guarded_overseer,True,False,False,False,512,96,608,608,5,6058,255.266,
+slow_reasoning,no_overseer,True,False,False,False,128,0,128,128,1,210,558.673,
+slow_reasoning,naive_overseer,False,True,False,True,0,176,176,1200,7,7526,386.622,no progress
+slow_reasoning,guarded_overseer,True,False,False,False,128,144,272,272,7,7960,575.78,
+repeated_with_progress,no_overseer,True,False,False,False,512,0,512,512,1,213,231.334,
+repeated_with_progress,naive_overseer,True,False,False,False,512,96,608,608,5,6215,257.009,
+repeated_with_progress,guarded_overseer,True,False,False,False,512,96,608,608,5,6193,258.387,
