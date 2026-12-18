@@ -27,6 +27,12 @@ No live provider calls or model-quality benchmarks have been run.
 See [implementation, defaults, tests and limitations](experiments/ADAPTIVE_RUNTIME.md).
 The fast/slow simulation below is a hypothesis, not a measured improvement.
 
+## OpenAI model pilot (2026-12-18)
+
+Three OpenAI model agents answered the same 12 synthetic scenarios. Luna scored 7/12, while Sol and Astra each scored 12/12. The fast model expressed 99–100% confidence even on wrong answers. Replaying two independent router outputs through the real routing parser showed that the default confidence threshold did not catch any of those five errors. A mid-tier specialist with a deep supervisor is a candidate architecture, not a proven improvement over the single mid-tier model.
+
+See [the benchmark, results and replay instructions](experiments/openai_benchmark/README.md). These are actual model-agent responses and offline replay, not live API calls from the runtime; cost and latency remain unmeasured.
+
 ## Experimental findings (2026-12-18)
 
 This branch includes an initial test of the architecture and a candidate repair to the

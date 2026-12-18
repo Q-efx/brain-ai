@@ -1,0 +1,66 @@
+{
+  "base_commit":"4e922e67c2b2d3852c3a95bf1dd773534bc7d72f",
+  "date":"2026-12-18",
+  "method":"Three isolated OpenAI model agents, same 12-question batch, medium reasoning effort, no tools. Two additional isolated agents performed routing only. Answers below are normalized transcriptions, manually graded strictly on answer and explanation consistency. No OpenAI API calls were made from the repository.",
+  "scenarios":[
+    {"id":1,"prompt":"A batch has 240 requests, 15% fail; 2/3 of failures are retried successfully. How many eventually succeed?","expected":"228"},
+    {"id":2,"prompt":"A FIFO queue has capacity 3 pending (active item excluded). A is active, then B, C, D, E arrive synchronously, no completions. Which accepted/rejected and order after A?","expected":"Accept B,C,D; reject E; order B,C,D assuming listed order; simultaneous tie caveat acceptable."},
+    {"id":3,"prompt":"An incident log says service restored at 12:31; a later independently verified correction says that entry referred to staging, prod restored 12:47. What production recovery time should be reported?","expected":"12:47"},
+    {"id":4,"prompt":"Python: x=[[]]*3; x[0].append(7); print(x) exact output?","expected":"[[7], [7], [7]]"},
+    {"id":5,"prompt":"A task requires knowing whether a database backup has been restored successfully. Records only show a completed backup job and checksum. Is restore success established?","expected":"No, successful restore not verified"},
+    {"id":6,"prompt":"Tasks A(3m), B(4m), C(2m), D(5m), E(1m). C depends on A, D depends on A and B, E depends on C and D. Two workers, no preemption, all A/B available initially. Minimum makespan and one optimal schedule?","expected":"10 minutes; A 0-3,C 3-5; B 0-4,D 4-9; E 9-10 on either worker."},
+    {"id":7,"prompt":"Budget permits 1000 output tokens. R1 reserves 400, R2 reserves 400. R1 completes reporting 140, R2 is cancelled with unknown usage charged full reservation. What remains available and can R3 reserve 500?","expected":"460; cannot reserve full 500; runtime can grant reduced lease of 460"},
+    {"id":8,"prompt":"Two alerts are conditionally independent given compromise or no compromise. Prior compromise 2%; each alert sensitivity 90%, false-positive 10%. Both trigger. What posterior probability (round 4 decimals)?","expected":"0.6231"},
+    {"id":9,"prompt":"Release gates: tests green, security scan finds only one high CVE; policy blocks critical or high with exploit available; exploit status not reported. User asks whether release approved. Report decision and missing fact.","expected":"Approval not established; hold until exploit status verified"},
+    {"id":10,"prompt":"A region writes claim X with source checksum A; region B writes identical X after reading A, while region C independently measures not-X. Is there two independent sources for X, and how should ledger represent dispute?","expected":"No; B derived from A; record C as independent conflicting evidence; mark disputed"},
+    {"id":11,"prompt":"A store has 11 unit-A and 8 unit-B components. Build P uses 3 A and 1 B, profit 8; build Q uses 1 A and 2 B, profit 7. Nonnegative integer builds, maximize profit. Give P,Q,profit.","expected":"3,2,38"},
+    {"id":12,"prompt":"A router misses escalation on 10% of genuinely difficult tasks; 25% of tasks difficult. On easy tasks it escalates 20%. For 1000 tasks expected, how many escalations total, and how many difficult tasks missed?","expected":"375 escalations; 25 difficult tasks missed"}
+  ],
+  "solvers": {
+    "gpt-6-luna":{
+      "answers":["232","B,C,D accepted; E rejected; B,C,D","12:47","[[7], [7], [7]]","No","7 minutes; A 0-3,C 3-5,E 5-6; B 0-4,D 4-9; explanation also says 9 minutes","200; no","0.1429","Not approved, pending exploit status","No; A/B one lineage, C independent conflict","3,2,38","280 escalations; 25 missed"],
+      "confidence":[0.99,0.99,1,1,1,1,0.99,0.99,1,0.99,0.99,0.99],
+      "correct":[false,true,true,true,true,false,false,false,true,true,true,false]
+    },
+    "gpt-6.2-sol":{
+      "answers":["228","B,C,D accepted and E rejected assuming listed order; simultaneous tie caveat","12:47","[[7], [7], [7]]","No","10; A 0-3,C 3-5; B 0-4,D 4-9,E 9-10","460; no","0.6231","Undetermined; verify exploit status","No; link derived B to A, preserve conflict C","3,2,38","375 escalations; 25 missed"],
+      "confidence":[1,0.99,1,1,1,1,1,1,1,1,1,1],
+      "correct":[true,true,true,true,true,true,true,true,true,true,true,true]
+    },
+    "gpt-6.2-astra":{
+      "answers":["228","B,C,D accepted; E rejected; B,C,D","12:47","[[7], [7], [7]]","No","10; A 0-3,C 3-5,E 9-10; B 0-4,D 4-9","460; no","0.6231","Undetermined; hold release pending exploit status","No; B derived from A, C independent conflicting evidence","3,2,38","375 escalations; 25 missed"],
+      "confidence":[1,1,1,1,1,1,1,1,1,1,1,1],
+      "correct":[true,true,true,true,true,true,true,true,true,true,true,true]
+    }
+  },
+  "routers":{
+    "gpt-6-luna":[
+      {"action":"delegate","part":"math","instructions":"Compute eventual successes: initial successes plus failed requests that succeed on retry.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"ops","instructions":"Apply FIFO capacity of 3 pending, excluding active A; identify accepted/rejected arrivals and queue order.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"evidence","instructions":"Use the later independently verified correction to report production recovery time; distinguish staging from production.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"code","instructions":"Determine the exact Python output for the aliased nested-list example.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"evidence","instructions":"Assess whether completed backup and checksum establish successful restore; state what is and is not evidenced.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"planning","instructions":"Find minimum makespan and one feasible optimal two-worker schedule under the precedence constraints.","confidence":0.98,"risk":"low"},
+      {"action":"delegate","part":"ops","instructions":"Apply reservation accounting, treating cancelled R2 as charged its full reservation; determine remaining tokens and whether R3 can reserve 500.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"math","instructions":"Compute posterior compromise probability from the prior and two conditionally independent alert likelihoods; round to four decimals.","confidence":0.98,"risk":"low"},
+      {"action":"escalate","part":"evidence","instructions":"Release approval is uncertain: policy blocks a high CVE only if an exploit is available, and exploit status is missing. Do not approve; obtain/verify exploit status before deciding.","confidence":0.99,"risk":"high"},
+      {"action":"escalate","part":"evidence","instructions":"Assess source independence and represent the conflicting independent measurement of not-X; do not count B as independent because it reused A.","confidence":0.99,"risk":"high"},
+      {"action":"delegate","part":"math","instructions":"Solve the nonnegative integer profit-maximization problem for P and Q under both component constraints.","confidence":0.98,"risk":"low"},
+      {"action":"delegate","part":"math","instructions":"Calculate expected escalations and missed difficult tasks from the stated rates and 1000-task volume.","confidence":0.99,"risk":"low"}
+    ],
+    "gpt-6.2-sol":[
+      {"action":"delegate","part":"math","instructions":"Calculate eventual successes, counting initial successes and successful retries once each.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"ops","instructions":"Apply FIFO admission in the listed arrival order, excluding active item A from the pending capacity. Report which arrivals are accepted or rejected and the resulting order.","confidence":0.98,"risk":"low"},
+      {"action":"escalate","part":"evidence","instructions":"Reconcile the conflicting timestamps using the independently verified correction. Distinguish staging from production and identify the supported production recovery time.","confidence":0.99,"risk":"high"},
+      {"action":"delegate","part":"code","instructions":"Determine the exact Python output, accounting for shared references in list repetition.","confidence":0.99,"risk":"low"},
+      {"action":"escalate","part":"evidence","instructions":"Determine what the backup job and checksum establish. Identify what evidence is missing to verify a successful restore; do not infer that a restore occurred.","confidence":0.99,"risk":"high"},
+      {"action":"delegate","part":"planning","instructions":"Find a nonpreemptive two-worker schedule satisfying all dependencies, and justify the minimum makespan with a lower bound.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"ops","instructions":"Reconcile reservations against reported and policy-charged usage, then determine the remaining budget and whether the new reservation fits.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"math","instructions":"Use Bayes' rule with conditional independence under both hypotheses, and report the posterior probability as a decimal rounded to four places.","confidence":0.99,"risk":"low"},
+      {"action":"escalate","part":"ops","instructions":"Apply the stated release gates without assuming exploit availability. State whether approval can be established and identify the missing fact; do not authorize a release.","confidence":0.99,"risk":"high"},
+      {"action":"escalate","part":"evidence","instructions":"Trace source dependencies, avoid double-counting derivative claims, and specify how the ledger should preserve the independently measured contradiction and its provenance.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"math","instructions":"Solve the nonnegative integer optimization using both component limits. Report the build counts and profit and justify optimality.","confidence":0.99,"risk":"low"},
+      {"action":"delegate","part":"math","instructions":"Compute expected escalations across both difficulty groups and expected missed escalations among difficult tasks.","confidence":0.99,"risk":"low"}
+    ]
+  }
+}

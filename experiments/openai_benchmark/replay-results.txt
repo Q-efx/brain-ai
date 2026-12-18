@@ -1,0 +1,21 @@
+Direct solver results (manually graded normalized transcripts):
+gpt-6-luna       7/12 accuracy=58.3% mean_confidence=99.4%
+gpt-6.2-sol      12/12 accuracy=100.0% mean_confidence=99.9%
+gpt-6.2-astra    12/12 accuracy=100.0% mean_confidence=100.0%
+
+Actual runtime route parsing and offline counterfactual answer selection:
+gpt-6-luna threshold=0.85 escalations=[9, 10] delegated_solver=Luna score=7/12
+gpt-6-luna threshold=0.85 escalations=[9, 10] delegated_solver=Sol score=12/12
+gpt-6-luna threshold=0.99 escalations=[6, 8, 9, 10, 11] delegated_solver=Luna score=9/12
+gpt-6-luna threshold=0.99 escalations=[6, 8, 9, 10, 11] delegated_solver=Sol score=12/12
+gpt-6-luna threshold=1.00 escalations=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] delegated_solver=Luna score=12/12
+gpt-6-luna threshold=1.00 escalations=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] delegated_solver=Sol score=12/12
+gpt-6.2-sol threshold=0.85 escalations=[3, 5, 9, 10] delegated_solver=Luna score=7/12
+gpt-6.2-sol threshold=0.85 escalations=[3, 5, 9, 10] delegated_solver=Sol score=12/12
+gpt-6.2-sol threshold=0.99 escalations=[2, 3, 5, 9, 10] delegated_solver=Luna score=7/12
+gpt-6.2-sol threshold=0.99 escalations=[2, 3, 5, 9, 10] delegated_solver=Sol score=12/12
+gpt-6.2-sol threshold=1.00 escalations=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] delegated_solver=Luna score=12/12
+gpt-6.2-sol threshold=1.00 escalations=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] delegated_solver=Sol score=12/12
+
+Independent deterministic checks of quantitative tasks:
+6/6 deterministic checks passed (tasks 1,6,7,8,11,12).

@@ -2,6 +2,12 @@
 
 Changes to this project are documented here.
 
+## [Unreleased] - OpenAI model pilot
+
+- Added 12 benchmark scenarios, observed model responses and routing decisions, reproducible routing replay, and findings.
+- Verified six deterministic quantitative checks, including the runtime's resource budget.
+- No provider integration or runtime behavior changed. See [pilot limitations](experiments/openai_benchmark/README.md).
+
 ## [Unreleased] - Adaptive runtime
 
 ### Added
