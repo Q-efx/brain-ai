@@ -1,0 +1,10 @@
+SIMULATION ONLY. Assumed response quality, service times and token budgets.
+Fast only                                       accuracy=79.93% hard=34.67% tokens=  500.0 latency=0.40s
+Deep only                                       accuracy=96.38% hard=90.06% tokens= 3200.0 latency=2.40s
+Always specialist team                          accuracy=97.63% hard=95.05% tokens= 5600.0 latency=2.80s
+Adaptive sensitivity=0.60 false_alarm=0.02      accuracy=89.13% hard=71.34% tokens= 1431.8 latency=0.87s
+Adaptive sensitivity=0.80 false_alarm=0.05      accuracy=92.22% hard=83.37% tokens= 1836.4 latency=1.07s
+Adaptive sensitivity=0.90 false_alarm=0.10      accuracy=93.81% hard=89.24% tokens= 2187.9 latency=1.24s
+Adaptive sensitivity=0.96 false_alarm=0.20      accuracy=94.94% hard=92.69% tokens= 2695.8 latency=1.50s
+Adaptive sensitivity=0.99 false_alarm=0.40      accuracy=95.87% hard=94.42% tokens= 3565.0 latency=1.93s
+Supervision wait (not inference time): 6s polling mean=2.998s p95=5.699s vs assumed 0.1s dispatch.

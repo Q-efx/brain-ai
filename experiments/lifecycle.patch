@@ -1,0 +1,94 @@
+diff --git a/orchestrator.py b/orchestrator.py
+index 9440bff..42f0b8f 100644
+--- a/orchestrator.py
++++ b/orchestrator.py
+@@ -74,7 +74,9 @@ class BrainPart:
+         self.tail_chars = carry.get("text_tail_chars", 1000)
+         self.recent_images: deque = deque(maxlen=carry.get("last_images", 3))
+         self.messages: list = []
+-        self.buffer = ""          # everything this instance has said
++        self.buffer = ""          # bounded carryover across turns
++        self.turn_buffer = ""     # current turn only; board must not mix stimuli
++        self.generation = 0
+         self.instructions = ""    # current task, for the status board
+         self.focused = False
+         self.state = "idle"       # idle | thinking | dead
+@@ -89,11 +91,17 @@ class BrainPart:
+                 self.recent_images.append(b)
+         if self.task and not self.task.done():
+             self.task.cancel()
++            if self.turn_buffer:
++                self.messages.append({"role": "assistant", "content": [
++                    {"type": "text", "text": self.turn_buffer + "\n[Generation interrupted by new stimulus]"}]})
++        self.generation += 1
++        self.turn_buffer = ""
+         self.messages.append({"role": "user", "content": blocks})
+-        self.task = asyncio.create_task(self._run_turn(), name=f"part:{self.id}")
++        self.state = "thinking"  # mark it before asyncio runs the task
++        self.task = asyncio.create_task(
++            self._run_turn(self.generation, list(self.messages)), name=f"part:{self.id}")
+ 
+-    async def _run_turn(self) -> None:
+-        self.state = "thinking"
++    async def _run_turn(self, generation: int, messages: list) -> None:
+         try:
+             async with self.client.messages.stream(
+                 model=self.model,
+@@ -101,12 +109,18 @@ class BrainPart:
+                 thinking={"type": "adaptive"},
+                 output_config={"effort": self.effort},
+                 system=self.system,
+-                messages=self.messages,
++                messages=messages,
+             ) as stream:
+                 async for text in stream.text_stream:
+-                    self.buffer += text
++                    if generation != self.generation:
++                        return
++                    self.turn_buffer += text
++                    self.buffer = (self.buffer + text)[-max(self.tail_chars, STATUS_TAIL_CHARS, 1):]
+                     tag(self.id, text) if text.strip() else None
+                 final = await stream.get_final_message()
++            # A canceled predecessor must not mutate the replacement's state.
++            if generation != self.generation:
++                return
+             # keep thinking/text blocks intact for multi-turn continuity
+             self.messages.append({"role": "assistant", "content": final.content})
+             self.state = "idle"
+@@ -114,8 +128,9 @@ class BrainPart:
+             # killed (or re-stimulated) mid-generation; buffer keeps the partial output
+             raise
+         except Exception as e:  # noqa: BLE001 — a dying region shouldn't kill the mind
+-            tag(self.id, f"<region error: {e}>")
+-            self.state = "idle"
++            if generation == self.generation:
++                tag(self.id, f"<region error: {e}>")
++                self.state = "idle"
+ 
+     # -- death ---------------------------------------------------------------
+ 
+@@ -123,13 +138,14 @@ class BrainPart:
+         """Cancel generation; return the carryover the successor may inherit."""
+         if self.task and not self.task.done():
+             self.task.cancel()
++        self.generation += 1
+         self.state = "dead"
+         return {"reason": reason,
+                 "tail": self.buffer[-self.tail_chars:],
+                 "images": list(self.recent_images)}
+ 
+     def board_entry(self) -> str:
+-        tail = self.buffer[-STATUS_TAIL_CHARS:].strip() or "(no output yet)"
++        tail = self.turn_buffer[-STATUS_TAIL_CHARS:].strip() or "(no output yet)"
+         return (f"### {self.id}  [{self.state}{', FOCUSED' if self.focused else ''}]\n"
+                 f"task: {self.instructions or '(none)'}\n"
+                 f"latest output tail:\n{tail}")
+@@ -202,6 +218,8 @@ class Consciousness:
+ 
+     def _do_spawn_part(self, args: dict) -> str:
+         pid, instructions = args["part"], args["instructions"]
++        if pid in self.parts:
++            return f"{pid} is already running; use send_to_part or kill it first."
+         spec = self.part_specs.get(pid) or {
+             "id": pid,
+             "system": f"You are the {pid.upper()} region of a simulated brain. "
