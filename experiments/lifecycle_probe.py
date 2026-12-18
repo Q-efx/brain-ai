@@ -78,7 +78,7 @@ async def probes():
     await settle()
     original=c.calls[0].content
     m._do_focus({"parts":["test"]})
-    m._do_send_to_part({"part":"test","message":"new observation"})
+    m._do_send_to_part({"part":"test","message":"new observation","interrupt":True})
     await settle()
     assert len(c.calls)==2
     new=c.calls[1]

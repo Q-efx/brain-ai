@@ -2,7 +2,29 @@
 
 Changes to this project are documented here.
 
-## [Unreleased]
+## [Unreleased] - Adaptive runtime
+
+### Added
+
+- Fast uncertainty-aware router with structured decisions and deep-controller escalation.
+- Bounded shared evidence ledger with provenance, claims and explicit references.
+- Per-region FIFO mailboxes with backpressure, explicit urgent interruption and kill cleanup.
+- Shared output reservations, request/concurrency/region/time limits and serialized input-byte limits.
+- Event-driven first-output/completion wakeups with a watchdog and debouncing.
+- Runtime tests, offline SDK transport integration and configuration documentation.
+
+### Changed
+
+- Normal stimuli now queue rather than interrupt. Focus affects future calls.
+- Provider SDK retries and alternate-model fallback are disabled; a refusal is terminal for that request.
+- Graceful local shutdown closes active streams on session deadline.
+- Python 3.11+ required for asynchronous deadlines.
+
+### Verification
+
+All 7 lifecycle invariants, 17 new runtime checks and 1 SDK transport integration passed offline. No live model APIs were called; actual billed cost, quality and latency remain unmeasured.
+
+## Initial experiments (2026-12-18)
 
 ### Added
 

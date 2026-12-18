@@ -11,6 +11,22 @@ Messages API. Their tokens land in per-region buffers *as they arrive*, so
 Consciousness can judge and steer a region mid-thought instead of waiting for a
 finished answer.
 
+## Adaptive runtime
+
+The experimental architecture is now implemented. A cheap uncertainty-aware
+router delegates clear tasks to configured specialists, and escalates uncertain,
+risky or invalid decisions to the deep supervisor. Regions share a **bounded
+evidence ledger**, have FIFO **task mailboxes**, and operate inside a **global
+resource budget**. Input, first output and completion wake the controller through
+coalesced events; the six-second polling interval remains only a watchdog.
+
+Verified offline: **7 previous lifecycle checks, 17 new runtime tests, and 1
+actual Anthropic SDK integration test against a local mock transport all pass**.
+No live provider calls or model-quality benchmarks have been run.
+
+See [implementation, defaults, tests and limitations](experiments/ADAPTIVE_RUNTIME.md).
+The fast/slow simulation below is a hypothesis, not a measured improvement.
+
 ## Experimental findings (2026-12-18)
 
 This branch includes an initial test of the architecture and a candidate repair to the
@@ -60,20 +76,20 @@ sensitivity policy misses fewer hard tasks but needs more compute. A real paired
 LLM evaluation under the same token/time budgets is necessary before claiming
 actual savings.
 
-Another candidate improvement is event-driven supervision: with the current
+Another candidate improvement is event-driven supervision: under the original
 six-second polling interval, a uniformly arriving change waits an average of
 three seconds just for polling. A debounced event bus could eliminate much of
 that wait, but would not shorten model inference itself.
 
-The next steps are a fast uncertainty-aware router, a structured shared evidence
-ledger, bounded task mailboxes and a global resource budget. The adaptive router
-and event-driven controller are proposed, not implemented in the runtime yet.
+The adaptive router, evidence ledger, mailboxes, resource budget and event-driven controller are now implemented on this branch. See the adaptive-runtime section above; the measured quality experiment remains open.
 
 Run the offline experiments:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 experiments/lifecycle_probe.py --strict
 python3 experiments/routing_benchmark.py
+PYTHONDONTWRITEBYTECODE=1 python3 experiments/adaptive_runtime_test.py
+PYTHONDONTWRITEBYTECODE=1 python3 experiments/sdk_transport_test.py
 ```
 
 See [full findings and reproduction steps](experiments/FINDINGS.md),
@@ -83,50 +99,55 @@ See [full findings and reproduction steps](experiments/FINDINGS.md),
 
 ```
         stdin (perception: text + images)
-                    │
-                    ▼
-        ┌───────────────────────┐        status board (live tails)
-        │     Consciousness     │ ◄──────────────────────────────┐
-        │   (claude-fable-5)    │                                │
-        └───────────┬───────────┘                                │
-                    │ tool calls                                 │
-     spawn / kill / send / focus                                 │
-                    ▼                                             │
-        ┌──────────┬──────────┬──────────┐                       │
-        │ region A │ region B │ region C │  ── async streams ────┘
-        └──────────┴──────────┴──────────┘
-          (claude-opus-4-8, one asyncio task each)
+                     |
+                     v
+            coalesced event bus <-------- first output / completion
+                     |                                |
+                     v                                |
+           fast uncertainty-aware router              |
+            | clear          | uncertain / risky     |
+            |                v                        |
+            |        deep supervisor                  |
+            |                |                        |
+            +--------> bounded mailboxes              |
+                               |                      |
+                               v                      |
+                    concurrent brain regions ---------+
+                               |
+                 shared evidence ledger + budget
+                               ^
+                               |
+                       both controllers read it
 ```
 
 - **Each region is an `asyncio` task** streaming from the Messages API. Its output
   accumulates in a buffer that Consciousness can read at any moment.
-- **"Killing" a region** cancels its task, which closes the HTTP stream and aborts
-  generation server-side. Before the object is dropped, a *carryover* is kept: the
+- **"Killing" a region** cancels its task, which closes the local HTTP stream. Provider-side cancellation and billing are not yet measured. Before the object is dropped, a *carryover* is kept: the
   tail of its output and the last few images it was fed.
 - **Respawning with `carry_context: true`** seeds the new instance with that carryover
   plus the kill reason, so it continues rather than cold-starting.
 - **Consciousness is a tool-calling loop.** Each *tick* it receives (1) new perception
   drained from stdin and (2) a status board — the live tail and state of every region —
-  and emits `spawn_part` / `kill_part` / `send_to_part` / `focus` calls, which the
-  orchestrator executes.
-- While regions are still working, Consciousness **re-ticks periodically**
-  (every `TICK_SECONDS`) so it can supervise partial output even with no new input.
+  along with the evidence ledger and shared budget. The fast router can delegate directly; the deep tool-calling supervisor uses the tools below.
+- The controller wakes on perception, first output, completion or a region event; the `TICK_SECONDS` interval remains a watchdog.
 
-### The four verbs Consciousness has
+### Supervisor tools
 
 | Tool | Effect |
 |------|--------|
 | `spawn_part`   | Bring a region online with a task (optionally inheriting a killed predecessor's state). |
 | `kill_part`    | Cancel a region's in-flight generation; retain its tail + recent images for respawn. |
-| `send_to_part` | Route new stimulus to a region, canceling and restarting generation if a turn is active; retain partial text. |
+| `send_to_part` | Queue new input FIFO; explicitly set `interrupt: true` to replace an active turn. |
 | `focus`        | Declare where attention goes; the next focused turn has a larger token budget. |
+| `record_evidence` | Record an unverified hypothesis, supporting claim or contradiction with evidence references. |
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `orchestrator.py`         | The runtime: region tasks, streaming, kill/carryover, the Consciousness tick loop. |
-| `consciousness.yaml`      | Consciousness's model, system prompt, and the four tool definitions. |
+| `consciousness.yaml`      | Controller models, routing, budget settings and tool definitions. |
+| `runtime_support.py` | Budget reservations, bounded evidence ledger, verified route parsing and wake signals. |
 | `scenario_bicameral.yaml` | **2 regions** — left (sequential/verbal/analytic) vs. right (holistic/spatial/affective). |
 | `scenario_lobes.yaml`     | **4 regions** — frontal, parietal, temporal, occipital cortical lobes. |
 | `scenario_faculties.yaml` | **6 regions** — vision, motor, speech, emotion, creativity, memory. The richest scenario for watching recruit/prune. |
@@ -136,6 +157,8 @@ effort, carryover budget, modalities), and points at a Consciousness config via
 `consciousness_ref`.
 
 ## Install
+
+Python 3.11 or newer.
 
 ```bash
 pip install anthropic pyyaml
@@ -167,8 +190,7 @@ streamed output tagged by source:
 
 ## Models
 
-- **Consciousness** runs on `claude-fable-5` (the deep meta-reasoner) with a
-  configured server-side fallback to `claude-opus-4-8`; provider behavior was not tested.
+- **Fast router** defaults to `claude-haiku-4-5`; the **deep supervisor** defaults to `claude-fable-5`. A refusal is terminal for that request, rather than automatically retried on another model. Set router.enabled to false for slow-only mode. Model availability has not been tested with live calls.
 - **Regions** run on `claude-opus-4-8` at low effort — fast and cheap, since
   Consciousness is where the deliberation lives. Focused regions get more tokens.
 
@@ -182,10 +204,12 @@ Runtime knobs live at the top of `orchestrator.py`:
 | Constant | Meaning |
 |----------|---------|
 | `PART_MAX_TOKENS` / `FOCUS_MAX_TOKENS` | Token budget for unfocused vs. focused regions. |
-| `CONSCIOUSNESS_MAX_TOKENS` | Token budget per Consciousness tick. |
+| `CONSCIOUSNESS_MAX_TOKENS` | Token limit per deep controller request, subject to the shared budget. |
 | `STATUS_TAIL_CHARS` | How much of each region's output the status board shows. |
 | `MAX_TOOL_ROUNDS_PER_TICK` | Max tool-call rounds Consciousness may take in one tick. |
-| `TICK_SECONDS` | Re-tick cadence while regions are still generating. |
+| `TICK_SECONDS` | Watchdog cadence while regions are still generating. |
+
+Session limits and router thresholds are configured in `consciousness.yaml`; see [defaults and semantics](experiments/ADAPTIVE_RUNTIME.md).
 
 Carryover budget (how much of a killed region survives) is per-scenario, under
 `defaults.carryover` (`text_tail_chars`, `last_images`).

@@ -1,5 +1,7 @@
 # Brain AI: initial experiments
 
+For the follow-up implementation and verification, see [Adaptive runtime](ADAPTIVE_RUNTIME.md). This file records the first experiment's historical baseline.
+
 Based on Q-efx/brain-ai, commit d521cf8be440cba3b8a7f431fd958eeb35b482b7. Experimental branch; the lifecycle candidate is already applied to orchestrator.py. The main branch is not changed.
 
 ## TL;DR
