@@ -1,0 +1,9 @@
+strategy,escalation_pct,correct_pct,hard_correct_pct,hard_missed_pct,mean_token_units,mean_latency_seconds,p95_latency_seconds
+Fast only,0,79.927,34.66747,,500,0.4,0.4
+Deep only,0,96.384,90.05609,,3200,2.4,2.4
+Always specialist team,0,97.63,95.04808,,5600,2.8,2.8
+Adaptive sensitivity=0.60 false_alarm=0.02,16.639,89.134,71.34215,39.2508,1431.784,0.86589,3.2
+Adaptive sensitivity=0.80 false_alarm=0.05,23.865,92.215,83.36939,19.53526,1836.44,1.06822,3.2
+Adaptive sensitivity=0.90 false_alarm=0.10,30.141,93.807,89.23878,9.66747,2187.896,1.24395,3.2
+Adaptive sensitivity=0.96 false_alarm=0.20,39.21,94.937,92.6883,4.0625,2695.76,1.49788,3.2
+Adaptive sensitivity=0.99 false_alarm=0.40,54.732,95.873,94.41907,1.04167,3564.992,1.9325,3.2
