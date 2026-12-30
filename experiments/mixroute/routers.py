@@ -147,6 +147,17 @@ def post(path, body, key):
                                          "Content-Type": "application/json"})
         response = conn.getresponse()
         if response.status != 200:
+            if response.status == 503:
+                # Classify locally. Provider text can contain account and request IDs.
+                body_text = response.read(8192).decode("utf-8", "ignore").lower()
+                if "no available channel" in body_text or "无可用渠道" in body_text:
+                    raise Unavailable("http_503_no_available_channel")
+                if "not supported" in body_text or "unsupported" in body_text:
+                    raise Unavailable("http_503_unsupported")
+                if "overload" in body_text or "capacity" in body_text:
+                    raise Unavailable("http_503_capacity")
+                if "model_not_found" in body_text or "model not found" in body_text:
+                    raise Unavailable("http_503_model_not_found")
             raise Unavailable(f"http_{response.status}")
         raw = response.read(500001)
         if len(raw) > 500000:
