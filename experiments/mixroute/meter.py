@@ -5,6 +5,7 @@ import os
 import re
 import threading
 import time
+from collections import deque
 
 import gemini
 import jev
@@ -13,7 +14,8 @@ from routers import LUNA, SOL, GEMINI, JEV, Unavailable
 
 TERRA = "gpt-6.1-terra"
 RATES = {**routers.RATES, TERRA:(1,5)}
-MAX_USD = 1.50
+MAX_USD = 1.45  # Prior run used < $0.05 including unpriced reserves.
+RPM = 54
 LOCK = threading.RLock()
 
 
@@ -41,11 +43,33 @@ class Account:
         self.held = self.charged = 0.
         self.fatal = ""
         self.errors = 0
+        self.starts = deque()
+        self.cooldown = 0
+        self.rpm = RPM
+
+    def pace(self, admit=False):
+        # Leave headroom before starting the timer. Requests inside the trial still obey the ceiling.
+        started = time.monotonic()
+        while True:
+            with LOCK:
+                if self.fatal:
+                    raise Limit
+                now = time.monotonic()
+                while self.starts and self.starts[0]<=now-60:
+                    self.starts.popleft()
+                n = self.rpm-(15 if admit else 0)
+                until = max(self.cooldown,self.starts[-n]+60.05 if len(self.starts)>=n else 0)
+                if until<=now:
+                    if not admit:
+                        self.starts.append(now)
+                    return now-started
+            time.sleep(until-now)
 
 
 class Session:
     def __init__(self, account, mode, ticket):
         self.account = account
+        self.ticket = ticket
         self.mode = mode
         self.cap, self.usd_cap = limits(mode,ticket)
         self.tokens = self.reserved = 0
@@ -79,10 +103,24 @@ class Session:
         return call,amount
 
     def send(self, role, model, path, body, output):
+        for attempt in range(3):
+            try:
+                wait = self.account.pace()
+                return self.attempt(role,model,path,body.copy(),output,attempt,wait)
+            except routers.Throttled as exc:
+                with LOCK:
+                    self.account.cooldown = max(self.account.cooldown,time.monotonic()+exc.delay)
+                    self.account.rpm = max(24,self.account.rpm-10)
+                    if attempt==2:
+                        self.account.fatal = "persistent_throttle"
+                        raise Unavailable("persistent_throttle") from None
+
+    def attempt(self, role, model, path, body, output, attempt, wait):
         native = model in (JEV,GEMINI)
         # Byte upper bound for text plus chat framing. Native choices also need template overhead.
         size = len(dump(body).encode())+(384 if native else 64)
         call,reserve = self.reserve(model,size,output,role)
+        call.update(retry=attempt,queue_s=round(wait,5))
         if not native:
             body["max_completion_tokens"] = call["output_limit"]
             call["effort"] = body.get("reasoning_effort")
@@ -143,6 +181,9 @@ class Session:
             return {}
         except (Unavailable,TypeError,KeyError,AttributeError,ValueError,OverflowError,RecursionError) as err:
             call["error"] = str(err) if isinstance(err,Unavailable) else "bad_envelope"
+            if isinstance(err,routers.Throttled):
+                call["retry_after"] = err.delay
+                raise
             raise Unavailable(call["error"]) from None
         finally:
             call["seconds"] = round(time.perf_counter()-start,5)
@@ -157,10 +198,11 @@ class Session:
                 acc.charged += spent
                 if "usd" not in call:
                     call["reserved_unknown_usd"] = reserve
-                if "error" in call and call["error"]!="refused":
+                if "error" in call and call["error"] not in ("refused","http_429"):
                     acc.errors += 1
                     if acc.errors>=3 or call["error"] in ("http_401","http_403","usage_missing",
-                                                          "model_mismatch","sensitive_output"):
+                                                          "model_mismatch","sensitive_output",
+                                                          "account_limit","extended_rate_limit"):
                         acc.fatal = call["error"]
                 if self.usd>self.usd_cap+1e-10 or self.tokens>self.cap or acc.charged>acc.maximum:
                     acc.fatal = "budget_overrun"
@@ -168,7 +210,23 @@ class Session:
     def chat(self, role, messages, model=LUNA, reasoning="none", output=384):
         body = dict(model=model,messages=messages,reasoning_effort=reasoning,
                     response_format={"type":"json_object"})
-        return self.send(role,model,"/v1/chat/completions",body,output)
+        fields = {"coordinate": ("primary","audit"), "critic": ("finding",),
+                  "independent_review": ("weakness","counterexample","next_test"),
+                  "blinded_grade": ("faithful","complete","style","invented")}
+        workflow = self.ticket.tool not in ("","test") and role not in fields
+        if workflow or role in fields:
+            names = ("tool",*self.ticket.keys) if workflow else fields[role]
+            props = {k:dict(type="boolean" if role=="blinded_grade" else
+                            "integer" if k in ("bytes","available","order") else "string") for k in names}
+            schema = dict(type="object",properties=props,required=list(names),additionalProperties=False)
+            body["response_format"] = dict(type="json_schema",json_schema=dict(
+                name="workflow" if workflow else role,strict=True,schema=schema))
+        result = self.send(role,model,"/v1/chat/completions",body,output)
+        if workflow and "tool" in result:
+            operation = result.pop("tool")
+            if operation not in ("","final"):
+                return {"tool":operation}
+        return result
 
     def decide(self, model, state, criteria):
         mode = "jev_choice" if model==JEV else "gemini_choice"
@@ -181,7 +239,10 @@ class Session:
         def total(field):
             if all(field in c for c in self.calls):
                 return sum(c[field] for c in self.calls)
-        return dict(calls=len(self.calls), input_tokens=total("input_tokens"),
+        return dict(calls=len(self.calls), retries=sum(c.get("retry",0)>0 for c in self.calls),
+                    known_usd=sum(c.get("usd",0) for c in self.calls),
+                    reserved_unknown_usd=sum(c.get("reserved_unknown_usd",0) for c in self.calls),
+                    input_tokens=total("input_tokens"),
                     output_tokens=total("output_tokens"),usd=total("usd"),
                     reported_cost=total("reported_cost"),token_cap=self.cap,usd_cap=self.usd_cap,
                     denied=self.denied, trace=self.calls)

@@ -144,6 +144,12 @@ class Unavailable(Exception):
     """A fixed diagnostic code only. Never include a response, URL or credential."""
 
 
+class Throttled(Unavailable):
+    def __init__(self, delay):
+        super().__init__("http_429")
+        self.delay = delay
+
+
 def post(path, body, key, *, max_bytes=6000):
     # A new HTTPS connection for each request. No redirect, retry or other provider.
     data = json.dumps(body).encode()
@@ -155,6 +161,16 @@ def post(path, body, key, *, max_bytes=6000):
                                          "Content-Type": "application/json"})
         response = conn.getresponse()
         if response.status != 200:
+            if response.status == 429:
+                details = response.read(8192).lower()
+                if any(term in details for term in (b"balance", b"spend_limit", b"insufficient_quota",
+                                                     b"usage_limit_exceeded", b"billing", b"credit_limit")):
+                    raise Unavailable("account_limit")
+                wait = response.getheader("Retry-After","")
+                delay = int(wait) if wait.isdecimal() and len(wait)<7 else 65
+                if delay>180:
+                    raise Unavailable("extended_rate_limit")
+                raise Throttled(max(15,delay))
             if response.status == 503 and b"no available channel" in response.read(8192).lower():
                 raise Unavailable("http_503_no_available_channel")
             raise Unavailable(f"http_{response.status}")

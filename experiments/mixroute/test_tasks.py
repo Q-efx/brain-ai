@@ -43,7 +43,7 @@ class Tasks(unittest.TestCase):
         self.assertEqual(len(set(c.ticket.prompt for c in suite())),28)
         self.assertEqual(len(set(c.id for c in suite())),28)
         plan = study.design(suite())
-        self.assertEqual([len(jobs) for p,jobs in plan],[77,539,98])
+        self.assertEqual([len(jobs) for p,jobs in plan],[35,539,98])
         for c in main:
             cells = {(arm,mode) for item,arm,mode,rep in plan[1][1] if c==item and arm in players.CORE}
             self.assertEqual(len(cells),18)
@@ -106,6 +106,8 @@ class Tasks(unittest.TestCase):
             sent = json.dumps(transport.call_args.args[1])
             self.assertNotIn("secret-arm",sent)
             self.assertNotIn("p-dispatch",sent)
+            self.assertNotIn("minutes_late",sent)
+            self.assertNotIn("Final JSON keys",sent)
         with patch.object(meter.Session,"decide",return_value=("direct",.95)), patch("routers.post",side_effect=wire):
             route = players.execute(c.ticket,"E","natural",meter.Account())
             self.assertEqual(route["route"],"direct")
@@ -118,6 +120,48 @@ class Tasks(unittest.TestCase):
     def test_protocol_is_consistent(self):
         plan = json.loads((Path(__file__).parent/"plan.json").read_text(encoding="utf-8"))
         self.assertEqual(study.plan(),plan["plan"])
+
+    @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
+    def test_strict_tool_turns_and_receipt(self):
+        c = CASES["p-queue"]
+        replies = [response(meter.LUNA,dict(tool=tool,bay="",seal=""))
+                   for tool,_ in FLOWS["queue"]]+[response(meter.LUNA,dict(tool="final",**c.expected))]
+        with patch("routers.post",side_effect=replies) as post:
+            row = players.execute(c.ticket,"A","natural",meter.Account())
+            self.assertEqual(row["position"],4)
+            self.assertEqual(row["answer"],c.expected)
+            spec = post.call_args_list[0].args[1]["response_format"]["json_schema"]
+            self.assertTrue(spec["strict"])
+            self.assertEqual(spec["schema"]["required"],["tool","bay","seal"])
+            self.assertNotIn("C17",json.dumps(spec))
+
+    @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
+    def test_throttle_and_cost_accounting(self):
+        c = CASES["p-stock"]
+        acc = meter.Account()
+        with patch("routers.post",side_effect=[meter.routers.Throttled(30),response(meter.LUNA,c.expected)]), \
+                patch("meter.time.monotonic",side_effect=[0,0,0,1,1,31]),patch("meter.time.sleep") as sleep:
+            row = players.execute(c.ticket,"A","natural",acc)
+            sleep.assert_called_once_with(29)
+            self.assertEqual(row["calls"],2)
+            self.assertEqual(row["retries"],1)
+            self.assertEqual(row["answer"],c.expected)
+            self.assertIsNone(row["usd"])
+            self.assertGreater(row["reserved_unknown_usd"],0)
+            self.assertAlmostEqual(acc.charged,row["known_usd"]+row["reserved_unknown_usd"])
+        acc = meter.Account()
+        with patch("routers.post",side_effect=meter.Unavailable("account_limit")) as post:
+            players.execute(c.ticket,"A","natural",acc)
+            self.assertEqual(post.call_count,1)
+            self.assertEqual(acc.fatal,"account_limit")
+
+    def test_rate_limit_outside_trial(self):
+        acc = meter.Account()
+        acc.starts.extend([0]*(meter.RPM-15))
+        with patch("meter.time.monotonic",side_effect=[1,1,61]),patch("meter.time.sleep") as sleep:
+            self.assertEqual(acc.pace(admit=True),60)
+            sleep.assert_called_once()
+            self.assertFalse(acc.starts)
 
     @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
     @patch("routers.post",side_effect=wire)

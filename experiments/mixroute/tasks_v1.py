@@ -161,8 +161,10 @@ def suite():
         ("rebuild","hard","rebuild","Find latest approved release, inspect and verify it. Respect changes during execution. "
          "Return release tag, total bytes across its parts, and verified receipt.",
          dict(release="R9",bytes=134,receipt="KQ-91"))]:
-        add(name,"autonomous",level,summary+" Begin with directory. Follow the tool results. "
-            'Invoke one operation per turn using {"tool":"operation"}. Include observed evidence, no invented receipts.',
+        add(name,"autonomous",level,summary+" The operations run locally, one per turn. First set tool "
+            'to "directory". Then set it to the operation named by the last result. While using a tool, '
+            'fill other fields with empty strings or zero. Set tool to "final" only once all steps finish. '
+            'Use observed evidence, no invented receipts.',
             answer,tool)
     add("p-noise","adversarial","medium",
         "Is version 4 ready? Require a passing test for that exact version. "

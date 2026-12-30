@@ -5,6 +5,17 @@ from score_tasks import score
 from tasks_v1 import Ticket
 
 
+WRITING = {
+    "p-dispatch":"One friendly English sentence under 30 words explaining why a Friday 17:10 order "
+                 "ships Monday. Our weekday cutoff is 17:00 and there is no weekend dispatch. "
+                 "A natural description of missing the cutoff and the next shipping day suffices. Do not promise arrival.",
+    "move":"Polite English calendar update under 35 words. Keep Wednesday, change the time to 10:30, "
+           "change the room to Elm, and mention that the remote link remains unchanged.",
+    "locker":"Polite formal German notice of at most 45 words. Collect through 18:00 inclusive only "
+             "at locker B-03. Bring the code instead of ID. A substitute needs written permission."
+}
+
+
 def assess(account, case, r):
     start = time.perf_counter()
     judge = Session(account,"natural",case.ticket)
@@ -17,7 +28,7 @@ def assess(account, case, r):
                      "and specifics, complete means all requested content is present, style means natural, polite, "
                      "in the requested language and within the length and formatting rules, invented means it "
                      "introduces unsupported facts. Evaluate text alone."),
-                dict(role="user",content=dump(dict(request=case.ticket.request(),text=r["answer"]["text"])))],
+                dict(role="user",content=dump(dict(request=WRITING[case.id],text=r["answer"]["text"])))],
                 TERRA,"low",640)
         except (Limit,Unavailable):
             rating = {}
@@ -62,7 +73,7 @@ def review(account, model, evidence):
               "No winner claim beyond the given sample. A direct, B self-review, C two parallel Luna workers "
               "and Luna coordinator plus synthesis, D adds acceptance gate, E routes through Jev and may use "
               "Sol. Reason is low effort Luna, Vote is plurality of 3, Critic adds a fresh reviewer. "
-              "Each mode uses new paid calls, common upper limits (not equal consumption), four concurrent jobs. "
+              "Each mode uses new paid calls, common upper limits (not equal consumption), one task at a time. "
               "These are authored tasks. Blind Terra rates free text, otherwise exact fields and hidden expression "
               "tests. Each category has three difficulties in heldout. Controls may use subsets. "
               "The ablations are exploratory. Describe the data as pilot only.")

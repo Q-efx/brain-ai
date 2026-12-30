@@ -10,13 +10,13 @@ import time
 
 from analysis_tasks import export,write_json
 from audit_tasks import assess, review
-from meter import Account, RATES, MAX_USD, SOL, TERRA
+from meter import Account, RATES, MAX_USD, RPM, SOL, TERRA
 from players import ABLATE, CORE, CONTROLS, execute
 from tasks_v1 import suite
 
 ROOT = Path(__file__).parent
 SEED = 781671
-WORKERS = 4
+WORKERS = 1
 SUBSET = ("locker","shards","reroute","cohorts","handoff","rebuild","gate")
 
 
@@ -28,7 +28,9 @@ def design(cases):
     def cross(tasks,arms,mode="natural",repeat=0):
         return [(c,a,mode,repeat) for c in tasks for a in arms]
     phases = [
-        ("pilot",cross(dev,CORE+CONTROLS)),
+        ("pilot",[job for job in cross(dev,CORE+CONTROLS)
+                  if job[0].id in ("p-dispatch","p-queue") or job[1] in ("A","C")
+                  or (job[0].id,job[1]) in (("p-noise","D-Jev"),("p-noise","Critic"),("p-atlas","Sol"))]),
         ("comparison",cross(main,CORE+CONTROLS[:3])+cross(common,CONTROLS[3:])
          +cross(main,CORE+CONTROLS[:2],"money")+cross(main,CORE+CONTROLS[:2],"tokens")),
         ("sensitivity",cross(common,ABLATE)+cross(common,CORE,repeat=1))]
@@ -55,8 +57,9 @@ def log(kind,obj):
 
 
 def trial(account,case,arm,mode,repeat,order,phase):
+    queue = account.pace(admit=True)
     r = dict(id=case.id,category=case.category,difficulty=case.difficulty,split=case.split,
-             arm=arm,mode=mode,repeat=repeat,order=order,phase=phase)
+             arm=arm,mode=mode,repeat=repeat,order=order,phase=phase,admission_delay=queue)
     r.update(execute(case.ticket,arm,mode,account))
     return assess(account,case,r)
 
@@ -116,9 +119,9 @@ def main(orx):
     for name in ("analysis_tasks.py","orx-chart.html","orx_chart.py","PROTOCOL.md"):
         shutil.copyfile(ROOT/name,folder/name)
     start = time.perf_counter()
-    config = dict(seed=SEED,version=1,run=folder.name,commit=os.environ.get("ORX_COMMIT"),
+    config = dict(seed=SEED,version="1.1",run=folder.name,commit=os.environ.get("ORX_COMMIT"),
                   concurrency=WORKERS,rates_per_million=RATES,primary="strict completion",
-                  run_ceiling_usd=MAX_USD,network_retries=0,
+                  run_ceiling_usd=MAX_USD,network_retries=2,initial_rpm=RPM,
                   arms=CORE+CONTROLS+ABLATE,stages=plan(),sensitivity_subset=SUBSET)
     log("CONFIG",config)
     write_json(folder/"protocol.json",config)

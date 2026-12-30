@@ -1,7 +1,7 @@
 {
   "plan": [
     {"phase":"setup","of":1},
-    {"phase":"pilot","of":77,"unit":"tasks"},
+    {"phase":"pilot","of":35,"unit":"tasks"},
     {"phase":"comparison","of":539,"unit":"tasks"},
     {"phase":"sensitivity","of":98,"unit":"tasks"},
     {"phase":"review","of":2,"unit":"reviews"},
@@ -9,7 +9,7 @@
   ],
   "brief": {
     "question":"Does orchestration improve final task success relative to direct responses and extra inference?",
-    "healthy":"First 77 development trials, then 539 held-out comparisons and 98 repeat and ablation trials, then two independent reviews.",
+    "healthy":"First 35 development checks, then 539 held-out comparisons and 98 repeat and ablation trials, then two independent reviews. Rolling request limit may pause admission between trials.",
     "noise":"The workflows have different tool counts and latency. Budget denials are outcomes. Only export reports overall held-out success.",
     "worth_a_flag":"Unpriced usage, a transport error, repeated malformed answers or a stopped study."
   }
