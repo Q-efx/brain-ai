@@ -135,5 +135,5 @@ def main():
 
 
 if __name__ == "__main__":
-    import validation
-    validation.main(orx)
+    import interface_test
+    interface_test.main(orx)

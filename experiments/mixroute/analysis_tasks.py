@@ -156,7 +156,7 @@ def tables(rows):
 
 def plot(folder, summary, comparisons, split):
     views = []
-    for mode in ("natural","money","tokens"):
+    for mode in ("natural","money","tokens","original","explicit"):
         data = [x for x in summary if x["split"]==split and x["mode"]==mode and not x["repeat"]
                 and x["arm"] not in REFERENCE]
         if not data:
@@ -201,10 +201,39 @@ def plot(folder, summary, comparisons, split):
                      "Few tasks and ties can give zero-width intervals. Scatter uses full samples.",metrics=views)
 
 
+def interface_effect(rows):
+    """Within-task changes use only complete sets of the eight randomized cells."""
+    arms = ("LowA","LowC","E","Route")
+    modes = ("original","explicit")
+    lookup = {(r["id"],r["arm"],r["mode"]):r for r in rows}
+    if len(lookup)!=len(rows):
+        raise ValueError("Repeated cell")
+    ids = sorted(i for i in {r["id"] for r in rows} if all(
+        (i,arm,mode) in lookup for arm in arms for mode in modes))
+    if not ids:
+        return {}
+    shift = {}
+    for arm in arms:
+        impact = paired([lookup[i,arm,"explicit"] for i in ids],[lookup[i,arm,"original"] for i in ids])
+        shift[arm] = {k:impact[k] for k in ("success","success_lo","success_hi","wins","losses","exact_p")}
+    changes = {}
+    for i in ids:
+        def gap(mode):
+            return lookup[i,"E",mode]["success"] - lookup[i,"LowA",mode]["success"]
+        changes[i] = gap("explicit")-gap("original")
+    vals = list(changes.values())
+    rng = random.Random(90811)
+    sample = sorted(mean(rng.choices(vals,k=len(vals))) for _ in range(DRAWS))
+    return dict(n=len(ids),effects=shift,change_by_task=changes,change=mean(vals),
+                change_lo=sample[int(.025*DRAWS)],change_hi=sample[int(.975*DRAWS)])
+
+
 def export(folder, rows, reviews):
     write_json(folder/"results.json",rows)
     csv_file(folder/"results.csv",rows)
     summary,comp,breakdown,repeats = tables(rows)
+    if rows and rows[0]["mode"] in ("original","explicit"):
+        write_json(folder/"interface_effect.json",interface_effect(rows))
     for name,records in [("aggregate",summary),("paired",comp),("breakdown",breakdown),("variability",repeats)]:
         csv_file(folder/(name+".csv"),records)
     write_json(folder/"review.json",reviews)

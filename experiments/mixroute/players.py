@@ -35,7 +35,7 @@ class Work:
 
 def single(s, ticket, role="worker", extra="", model=LUNA, effort="none", previous=None,
            workspace=None, context=""):
-    ws = workspace or Workspace(ticket)
+    ws = workspace or Workspace(ticket, explicit=s.mode=="explicit")
     if previous:
         msgs = previous.history+[dict(role="user",content=extra)]
         ws = previous.ws
@@ -103,7 +103,7 @@ def execute(ticket, arm, mode, account):
             try:
                 return single(s,ticket,"primary" if i==0 else "audit",roles[i],context=ctx)
             except Limit:
-                return Work({},Workspace(ticket),[])
+                return Work({},Workspace(ticket, explicit=s.mode=="explicit"),[])
 
         if arm=="Shared":
             first = worker(0)

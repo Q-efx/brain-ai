@@ -1,6 +1,7 @@
 # Paired end-to-end benchmark
 
-The tracked entry point on this branch runs the [fresh 105-task validation](VALIDATION.md).
+The tracked entry point on this branch runs the [operation name comparison](INTERFACE.md).
+It follows the [105-task validation](VALIDATION.md).
 The [version 1 task study](PROTOCOL.md) documents the preceding pilot.
 The original routing functions and tests remain available. The description below covers the earlier trace study only.
 

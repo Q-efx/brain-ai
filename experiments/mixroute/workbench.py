@@ -88,8 +88,9 @@ FLOWS = {
 
 
 class Workspace:
-    def __init__(self, ticket):
+    def __init__(self, ticket, *, explicit=False):
         self.ticket = ticket
+        self.explicit = explicit
         self.pos = self.stalls = 0
         self.log = []
 
@@ -107,6 +108,8 @@ class Workspace:
             if self.pos<len(flow) and flow[self.pos][0]==name:
                 reply = flow[self.pos][1]
                 self.pos += 1
+                if self.explicit and self.pos < len(flow):
+                    reply += '\nNext tool value = "' + flow[self.pos][0] + '"'
                 self.stalls = 0
             else:
                 reply = "Operation unavailable. Follow last valid instruction."
