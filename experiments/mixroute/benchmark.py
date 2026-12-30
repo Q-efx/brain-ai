@@ -97,6 +97,9 @@ def summary(rows, live):
 def main():
     run = orx.progress(total=1, phase="setup", interval=0)
     variant = json.loads((HERE / "variant.json").read_text(encoding="utf-8-sig"))["variant"]
+    if variant == "cascade":
+        from cascade import compare
+        return compare(run)
     live = variant != "local"
     dataset = cases()
     config = dict(variant=variant, model=MODELS[variant] if live else "local",

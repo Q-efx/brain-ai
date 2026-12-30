@@ -1,5 +1,7 @@
 # Supervising 24 paired worker traces
 
+This follow-up branch runs a separate 12-case check. It compares a fixed 0.8 Gemini Decision 2 to Sol fallback rule with the same models individually. A matching verified job and revision receipt bypasses both requests. For every other case we collect both answers for comparison, then count the calls each policy would have used. Receipts are synthetic trusted records. No signature validation is attempted. See `holdout.json` and `cascade.py`. Do not pool these scores with the original 24 cases.
+
 Each of 12 pairs contains two different correct actions. The suite has eight examples each of **continue**, **review** and **finish**. Cases cover progress, conflicting evidence, stuck workers, quoted instructions, verification and strict numeric or time boundaries. The examples and reference judgments are synthetic. No production action runs.
 
 ## Design

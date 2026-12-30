@@ -6,7 +6,7 @@
     },
     {
       "phase": "evaluate",
-      "of": 24,
+      "of": 12,
       "unit": "traces"
     },
     {
@@ -15,9 +15,8 @@
     }
   ],
   "brief": {
-    "question": "Which router classifies both examples of each pair correctly, and which errors survive local checks?",
-    "healthy": "24 results with 8 labels of each kind. Only the local control should report no requests.",
-    "noise": "Native decision calls can have zero output tokens. Running accuracy can shift with individual cases.",
-    "worth_a_flag": "Repeated invalid responses, a refused route, an unexpected model, absent usage, or a false finish after checks."
+    "question": "How often does the fixed 0.8 rule need Sol on the 12 new cases?",
+    "healthy": "Two matching receipts bypass both models. Ten other cases receive both calls for the paired comparison.",
+    "worth_a_flag": "Unverified finish or missing usage."
   }
 }
