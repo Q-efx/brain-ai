@@ -17,7 +17,7 @@ SOL = "gpt-6.2-sol"
 GEMINI = "gemini-decision-2"
 JEV = "jev-1.16.0"
 MODELS = {"luna_json": LUNA, "sol_json": SOL, "luna_choice": LUNA,
-          "jev_choice": JEV,
+          "jev_choice": JEV, "jev_five": JEV,
           "luna_five": LUNA, "gemini_five": GEMINI, "gemini_choice": GEMINI}
 # List-price estimate in USD per million short-context tokens. See README for sources.
 RATES = {LUNA: (0.10, 0.50), SOL: (2, 10), GEMINI: (0.10, 0.40), JEV: (0.042, 0)}

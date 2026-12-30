@@ -46,6 +46,17 @@ class Routing(TestCase):
                     self.assertEqual(body["input"][0]["content"][0]["data"], data)
                     self.assertEqual(len(body["questions"]), 1 if variant == "luna_choice" else 5)
 
+    def test_jev_five_includes_yes_probabilities_without_confidence(self):
+        body = {"answers": {
+            "action": {"type": "choice", "choice": "continue", "confidence": .95,
+                       "probabilities": {"continue": .98, "review": .01, "finish": .01}},
+            "progress": {"type": "score", "score": 2, "confidence": .99,
+                         "probabilities": {"0": 0, "1": 0, "2": 1, "3": 0}},
+            **{p: {"type": "noul", "noul": .01} for p in r.PREDICATES}}}
+        with patch.object(r, "post", return_value=body):
+            prediction = r.predict("jev_five", "Test", r.Local(), "dummy")
+            self.assertEqual((prediction["level"], prediction["guarded"]), (2, "continue"))
+
     def test_single_gemini_answer(self):
         body = {"answers": {"action": {"type": "choice", "choice": "continue",
                 "confidence": .7, "probabilities": {"continue": .7, "review": .3, "finish": 0}}}}
