@@ -14,7 +14,8 @@ REFERENCE = dict(Generic="C", Serial="C", NoLedger="C", Shared="Serial", NoCheck
                  NoSupervisor="C", FixedModel="E", FixedEffort="E",OldC="LowC")
 LABELS = dict(A="Direct",B="Self-review",C="Brain",E="Adaptive",Reason="More reasoning",
               Vote="Vote × 3",Critic="Fresh critic",Terra="Terra",Sol="Sol",
-              LowA="Direct low",LowB="Review low",LowC="Brain low",Route="Route once")
+              LowA="Direct low",LowB="Review low",LowC="Brain low",Route="Route once",
+              NoneA="Direct none",MediumA="Direct medium",HighA="Direct high")
 DRAWS = 3000
 
 
@@ -123,12 +124,14 @@ def tables(rows):
                                         changed_answer=int(r["answer"]!=first["answer"])))
             continue
         baselines = [REFERENCE[arm]] if arm in REFERENCE else ["A"]
-        if arm=="LowC":
+        if arm in ("HighA","MediumA"):
+            baselines = ["LowA","NoneA"]
+        elif arm=="LowC":
             baselines += ["LowA","LowB","C","Reason"]
         elif arm=="LowB":
             baselines += ["LowA","B"]
         elif arm=="LowA":
-            baselines += ["Reason"]
+            baselines += ["Reason","NoneA"]
         if arm in ("C","D-Jev","D-Gemini","E"):
             baselines += ["B","Reason","Vote","Critic","Sol","Terra"]
         if arm in ("D-Jev","D-Gemini","E"):

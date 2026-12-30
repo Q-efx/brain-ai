@@ -135,5 +135,5 @@ def main():
 
 
 if __name__ == "__main__":
-    import interface_test
-    interface_test.main(orx)
+    import effort
+    effort.main(orx)

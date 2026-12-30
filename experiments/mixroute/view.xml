@@ -1,16 +1,15 @@
 <signal name="completed" label="New task executions" digits="0" />
 <signal name="spend_estimate" label="List USD including evaluation and unknown reserves" digits="5" unit=" USD" better="lower" />
-<signal name="gap_change" label="Adaptive gap change" digits="1" unit=" pp" scale="100" />
-<signal name="original_LowA" label="Direct original" digits="1" unit="%" scale="100" />
-<signal name="original_E" label="Adaptive original" digits="1" unit="%" scale="100" />
-<signal name="explicit_LowA" label="Direct explicit" digits="1" unit="%" scale="100" />
-<signal name="explicit_E" label="Adaptive explicit" digits="1" unit="%" scale="100" />
+<signal name="effort_NoneA" label="None" digits="1" unit="%" scale="100" />
+<signal name="effort_LowA" label="Low" digits="1" unit="%" scale="100" />
+<signal name="effort_HighA" label="High" digits="1" unit="%" scale="100" />
+<signal name="effort_MediumA" label="Medium fallback" digits="1" unit="%" scale="100" />
 <signal name="quality" label="Quality" digits="2" better="higher" />
 <signal name="latency" label="End-to-end" digits="2" unit=" s" better="lower" />
-<view headline="gap_change completed">
+<view headline="effort_LowA completed">
   <stats of="completed spend_estimate" />
-  <text>All 15 prior workflows with two interfaces. Negative change means the adaptive minus direct gap shrank.</text>
-  <stats of="original_LowA original_E explicit_LowA explicit_E" />
+  <text>Repeated direct Luna sessions with the same 1,152-token output cap on every call. Only one higher setting runs.</text>
+  <stats of="effort_NoneA effort_LowA effort_HighA effort_MediumA" />
   <cells from="tasks" title="Recent task outcomes in completion order" />
   <table name="tasks" columns="case arm mode quality latency outcome" last="18" />
 </view>
