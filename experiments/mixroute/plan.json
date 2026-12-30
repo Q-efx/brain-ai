@@ -1,0 +1,14 @@
+{
+  "plan": [
+    {"phase":"setup","of":1},
+    {"phase":"effort","of":315,"unit":"tasks"},
+    {"phase":"review","of":2,"unit":"reviews"},
+    {"phase":"export","of":1}
+  ],
+  "brief": {
+    "question":"Does requested reasoning effort improve direct Luna when output limits match?",
+    "healthy":"New direct sessions for 105 previously seen validation tasks, shuffled within task. Each has three settings, two if neither higher setting is available.",
+    "noise":"The prior run covered just tools. Compare only paired policies within this run. An unsupported setting in setup may return HTTP 400. Scores only appear at export.",
+    "worth_a_flag":"A stopped study or a burst of transport errors. Isolated HTTP errors are separate tracked outcomes. Earlier development saw malformed JSON especially with reasoning disabled."
+  }
+}
