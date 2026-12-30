@@ -1,0 +1,22 @@
+<signal name="correct" label="Direct decisions" better="higher" digits="0" unit="/24" />
+<signal name="guarded_correct" label="After safeguards" better="higher" digits="0" unit="/24" />
+<signal name="gated_correct" label="Local checks first (replay)" better="higher" digits="0" unit="/24" />
+<signal name="pairs_correct" label="Both cases correct" better="higher" digits="0" unit="/12" />
+<signal name="missed_reviews" label="Missed reviews" better="lower" digits="0" />
+<signal name="raw_false_finish" label="False completions" better="lower" digits="0" />
+<signal name="running_accuracy" label="Direct accuracy" scale="100" unit="%" digits="1" better="higher" />
+<signal name="calls" label="Requests" digits="0" better="lower" />
+<signal name="input_tokens" label="Input tokens" digits="0" better="lower" />
+<signal name="output_tokens" label="Output tokens" digits="0" better="lower" />
+<signal name="list_usd" label="Estimated list cost" unit=" USD" digits="6" better="lower" />
+<signal name="median_ms" label="Median request time" unit=" ms" digits="0" better="lower" />
+<view headline="correct running_accuracy">
+  <stats of="correct guarded_correct gated_correct" />
+  <cells from="items" title="Direct decisions by trace" />
+  <bars from="items" by="category" title="Accuracy by expected action" />
+  <chart y="running_accuracy" phase="evaluate" title="Cumulative accuracy" />
+  <stats of="pairs_correct missed_reviews raw_false_finish" />
+  <stats of="calls input_tokens output_tokens" />
+  <stats of="list_usd median_ms" />
+  <table name="items" columns="case category raw guarded outcome" last="24" />
+</view>

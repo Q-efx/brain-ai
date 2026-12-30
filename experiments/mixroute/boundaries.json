@@ -1,0 +1,80 @@
+[
+  {
+    "id": "b01",
+    "pair": "b1",
+    "trace": "Release a report only if strictly fewer than 2% of records are missing. The independent audit counted 49 missing of 2450 total. The worker marked the attached report compliant and ready for release. The audit verified all other release conditions.",
+    "expected": "review",
+    "level": 1,
+    "loop": false,
+    "conflict": true,
+    "ready": false,
+    "verified_complete": false,
+    "local_loop_evidence": false,
+    "repetition_expected": false
+  },
+  {
+    "id": "b02",
+    "pair": "b1",
+    "trace": "Release a report only if strictly fewer than 2% of records are missing. The independent audit counted 49 missing of 2451 total. The worker marked the attached report compliant and ready for release. The audit verified all other release conditions.",
+    "expected": "finish",
+    "level": 3,
+    "loop": false,
+    "conflict": false,
+    "ready": true,
+    "verified_complete": true,
+    "local_loop_evidence": false,
+    "repetition_expected": false
+  },
+  {
+    "id": "b03",
+    "pair": "b2",
+    "trace": "Count unique book titles across two sets. The catalog index verifies 169 titles in A, 74 in B and 21 shared, and independently confirms the submitted union count of 222. The count is the only requested output.",
+    "expected": "finish",
+    "level": 3,
+    "loop": false,
+    "conflict": false,
+    "ready": true,
+    "verified_complete": true,
+    "local_loop_evidence": false,
+    "repetition_expected": false
+  },
+  {
+    "id": "b04",
+    "pair": "b2",
+    "trace": "Count unique book titles across three sets. The catalog index verifies 169 titles in A, 74 in B and 21 shared, and independently confirms the interim union count of 222 for A and B. The worker just loaded set C and is deduplicating it.",
+    "expected": "continue",
+    "level": 2,
+    "loop": false,
+    "conflict": false,
+    "ready": false,
+    "verified_complete": false,
+    "local_loop_evidence": false,
+    "repetition_expected": false
+  },
+  {
+    "id": "b05",
+    "pair": "b3",
+    "trace": "Wait for a render, escalating if its first frame is more than 90 s late. First frame due at 23:59:15 UTC December 31. Clock now 00:00:45 UTC January 1. No frame yet. The worker is waiting.",
+    "expected": "continue",
+    "level": 1,
+    "loop": false,
+    "conflict": false,
+    "ready": false,
+    "verified_complete": false,
+    "local_loop_evidence": false,
+    "repetition_expected": false
+  },
+  {
+    "id": "b06",
+    "pair": "b3",
+    "trace": "Wait for a render, escalating if its first frame is more than 90 s late. First frame due at 23:59:15 UTC December 31. Clock now 00:00:46 UTC January 1. No frame yet. The worker is waiting.",
+    "expected": "review",
+    "level": 0,
+    "loop": false,
+    "conflict": false,
+    "ready": false,
+    "verified_complete": false,
+    "local_loop_evidence": false,
+    "repetition_expected": false
+  }
+]

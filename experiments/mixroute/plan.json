@@ -1,0 +1,23 @@
+{
+  "plan": [
+    {
+      "phase": "setup",
+      "of": 1
+    },
+    {
+      "phase": "evaluate",
+      "of": 24,
+      "unit": "traces"
+    },
+    {
+      "phase": "score",
+      "of": 1
+    }
+  ],
+  "brief": {
+    "question": "Which router classifies both examples of each pair correctly, and which errors survive local checks?",
+    "healthy": "24 results with 8 labels of each kind. Only the local control should report no requests.",
+    "noise": "Native decision calls can have zero output tokens. Running accuracy can shift with individual cases.",
+    "worth_a_flag": "Repeated invalid responses, a refused route, an unexpected model, absent usage, or a false finish after checks."
+  }
+}
