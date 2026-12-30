@@ -1,129 +1,139 @@
 # brain-ai
 
-## TL;DR
+## Management summary
 
-- **Idea:** a brain-inspired multi-agent runtime where an overseer coordinates concurrent specialist agents, recruits deeper reasoning only when needed, and stops stalled or runaway work.
-- **Implemented:** uncertainty-aware routing, a shared bounded evidence ledger, task mailboxes, a global resource budget, and event-driven supervision.
-- **Best live result:** across 80 real OpenAI API calls on 16 synthetic scenarios, local gates + GPT-6 Luna JSON (reasoning disabled) + GPT-6.2 Sol fallback achieved **16/16 correct routing outcomes**, using **36.8% fewer tokens**, **32.3% less summed API latency**, and **23.1% lower estimated cost** than the ungated Luna + Sol router. [Live benchmark](experiments/decisions/LIVE_BENCHMARK.md)
-- **Loop protection:** a local progress monitor cut synthetic runaway output by **93.75%** and elapsed time by **92.1%** in fault-injection tests. [Overseer benchmark](experiments/overseer/README.md)
-- **Recommendation:** enforce local limits first, use a fast JSON router for routine decisions, and escalate uncertainty to a stronger model. The five-question Decisions API was faster per request but consumed more input tokens and escalated more often in this pilot.
+Brain AI explores a practical question. When should an AI assistant handle a task
+alone, call a stronger model, or ask several specialists to work together?
 
-These results are promising, not proof of production-wide savings: the live benchmark used synthetic traces, not full agent workloads; the OpenAI routing variants and local progress monitor remain experimental rather than integrated into the Anthropic runtime.
+**Start with one worker and make its tools easy to use.** In our tests, a single
+low-cost model was the cheapest option. Choosing one worker for each job was the
+fastest. The full team solved just one more task than that approach.
 
-A small runtime that emulates a **mind as a society of agents**. One meta-reasoning
-model plays **Consciousness**; a handful of specialized models play **brain regions**.
-Consciousness never perceives, speaks, or acts itself — it reads a continuous stream
-of perception plus the live output of every region, and decides where attention goes:
-which regions to **spawn**, **kill**, **re-task**, or **focus**.
+- **For everyday work**, try GPT-6 Luna at low reasoning effort. In a separate
+  test, raising effort to high cost 37% more for one extra success in 105 tasks.
+- **For interactive assistants**, try a router that picks Luna or the stronger
+  GPT-6.2 Sol. It solved 91 of 105 tasks in 3.42 seconds on average. The adaptive
+  team solved 92 in 5.83 seconds and cost about 20% more than routing one worker.
+- **For automation**, tell the model exactly which command it can use next.
+  On 15 previously tested workflows, that change took Luna from 1 to 12 successes.
 
-The regions run concurrently and asynchronously, each streaming from the Anthropic
-Messages API. Their tokens land in per-region buffers *as they arrive*, so
-Consciousness can judge and steer a region mid-thought instead of waiting for a
-finished answer.
+**What this means for deployment.** Test these choices on your own jobs before
+paying for a team on every request. We used live model calls on constructed
+tasks with scripted tools. These results come from a separate benchmark.
+The [interactive runtime](#how-it-works) uses Anthropic models and has been
+tested with simulated responses.
 
-## Adaptive runtime
+[Compare approaches](#one-worker-or-a-team) · [See the tool example](#why-tool-instructions-matter) · [Run locally](#install) · [Review the methods](experiments/mixroute/README.md)
 
-The experimental architecture is now implemented. A cheap uncertainty-aware
-router delegates clear tasks to configured specialists, and escalates uncertain,
-risky or invalid decisions to the deep supervisor. Regions share a **bounded
-evidence ledger**, have FIFO **task mailboxes**, and operate inside a **global
-resource budget**. Input, first output and completion wake the controller through
-coalesced events; the six-second polling interval remains only a watchdog.
+## One worker or a team?
 
-Verified offline: **7 previous lifecycle checks, 17 new runtime tests, and 1
-actual Anthropic SDK integration test against a local mock transport all pass**.
-No live provider calls from this runtime have been tested. See the separate OpenAI model pilot below.
+We gave each approach the same 105 new tasks, covering everyday requests,
+coding, planning, documents, memory, tool use and misleading instructions.
+A task counted as solved only if the answer passed all required checks.
 
-See [implementation, defaults, tests and limitations](experiments/ADAPTIVE_RUNTIME.md).
-The fast/slow simulation below is a hypothesis, not a measured improvement.
+| Approach | Solved out of 105 | Average time per task | Estimated cost vs. one Luna |
+| --- | ---: | ---: | ---: |
+| One Luna worker at low effort | 84 | 4.45 s | **1×** |
+| Luna checks its own answer once | 88 | 8.82 s | 2× |
+| Team of Luna workers | 87 | 12.12 s | 4× |
+| Router picks one worker | 91 | **3.42 s** | 10× |
+| Adaptive Brain AI | **92** | 5.83 s | 12× |
 
-## Decisions middleware pilot (2026-12-18)
+The router uses Jev 1.16 to choose Luna or Sol. Adaptive Brain AI can also
+assign specialists and ask Sol to supervise. Compared with routing one worker,
+the adaptive approach won five tasks, lost four and tied on 96. This sample
+leaves the benefit of teamwork uncertain. The main comparison with Luna alone
+also fell short of the study's statistical threshold (p = 0.096).
 
-A typed choice/score/predicate decision layer is a candidate between the local watchdog and deep overseer. On 16 synthetic traces, a real Luna agent acting as a proxy classified 16/16 choices and 48/48 binary predicates correctly; score level matched 11/16. Twelve offline engineering tests passed, including the actual runtime kill bridge. In a separate 192-event replay, local gates plus Decisions reduced estimated billable-token volume by 15.8% and simulated local time by 29.4% versus the existing fast-JSON router under explicit latency and completion assumptions. Compared with always-deep supervision the reductions were 38.8% and 47.5%.
+Costs use reported token usage at the study's list prices, including routing,
+retries and supervision. They exclude independent grading. The approaches
+could spend different amounts. Times include the wait for the delivered answer.
+[Study design and scoring](experiments/mixroute/VALIDATION.md)
 
-See [middleware prototype and test details](experiments/decisions/README.md) and [performance replay, CSV and sensitivity analysis](experiments/decisions/PERFORMANCE.md). The historical replay is simulated. A subsequent [80-call live OpenAI benchmark](experiments/decisions/LIVE_BENCHMARK.md) found that local gates + Luna JSON (reasoning none) + Sol fallback preserved 16/16 pilot labels while using 36.8% fewer provider-reported tokens, 32.3% less summed client latency and 23.1% lower estimated standard-rate cost than Luna JSON + Sol without those gates. Five-question Decisions had zero output tokens but more input tokens and escalations. The middleware is not yet a production runtime component.
+## Why tool instructions matter
 
-## Overseer fault-injection benchmark (2026-12-18)
+A shipping tool said “Open parcel” but accepted only the command `parcel`.
+Luna tried `open parcel` and `Open Parcel` and got stuck. When the tool
+added `Next tool value = "parcel"`, Luna followed a shipment revision,
+calculated the updated weight of 1,040 g and obtained the approval receipt.
 
-96 scripted tests exercised eight scenarios and four supervision strategies using the real runtime. On an artificial runaway stream, the guarded mock overseer reduced generated output by 55.5% and local elapsed time by 60.2%. The experimental local progress monitor reduced generated output by 93.75% and local time by 92.1%, without additional model output. In productive tasks, the naive overseer made false stops; explicit task contracts prevented those errors in the guarded cases. Cancelled requests still conservatively charge the full reservation when usage is unknown.
+We repeated all 15 workflows with fresh sessions, changing only whether each
+successful step named the exact next command.
 
-See [the full fault-injection findings, test scripts and CSV results](experiments/overseer/README.md). These are measured local timings with synthetic token units, not provider-side costs or latency. The local progress monitor is an experiment, not yet integrated into the runtime.
+| Approach | Original instructions | Exact next command |
+| --- | ---: | ---: |
+| One Luna worker | 1/15 | 12/15 |
+| Team of Luna workers | 5/15 | 11/15 |
+| Router picks one worker | 7/15 | 15/15 |
+| Adaptive Brain AI | 9/15 | 15/15 |
 
-## OpenAI model pilot (2026-12-18)
+The router chose Sol on all 15 workflows with explicit commands. We designed
+this follow-up after seeing the original failures, so the size of the gain
+on new workflows is still an open question. [Tool experiment](experiments/mixroute/INTERFACE.md)
 
-Three OpenAI model agents answered the same 12 synthetic scenarios. Luna scored 7/12, while Sol and Astra each scored 12/12. The fast model expressed 99–100% confidence even on wrong answers. Replaying two independent router outputs through the real routing parser showed that the default confidence threshold did not catch any of those five errors. A mid-tier specialist with a deep supervisor is a candidate architecture, not a proven improvement over the single mid-tier model.
+**Practical example.** An order assistant could return the next allowed
+command alongside a human-readable message. Before reporting success, check
+that the receipt matches the current order and revision. Keep a record of
+completed steps so a second worker can pick up where the first stopped.
 
-See [the benchmark, results and replay instructions](experiments/openai_benchmark/README.md). These are actual model-agent responses and offline replay, not live API calls from the runtime; cost and latency remain unmeasured.
+## How much reasoning effort helps?
 
-## Experimental findings (2026-12-18)
+In a separate run on the same 105 tasks, Luna solved **59 with effort off,
+86 at low and 87 at high**. High took 1.24 seconds longer per task on average
+than low. The model had the same output limit at each setting. The API reported
+zero reasoning tokens for every call, so we can compare the requested settings
+but cannot tell how much internal computation changed.
 
-This branch includes an initial test of the architecture and a candidate repair to the
-agent lifecycle. The useful engineering question is whether dynamic attention and
-specialist recruitment can improve the quality / cost / latency trade-off. This is
-not evidence of consciousness or a measured improvement in Claude's reasoning.
+Fresh sessions can give different answers. That is why low effort scored 86
+here and 84 in the earlier comparison. [Effort experiment](experiments/mixroute/EFFORT.md)
 
-### Lifecycle tests
+## How to check the results
 
-Seven deterministic checks exercise the actual orchestrator with fake streaming
-responses, without using an API key or making network requests.
-
-| Lifecycle invariant | Original | This branch |
-|---|---|---|
-| A scheduled region is immediately visible as active | FAIL | PASS |
-| Duplicate spawn cannot orphan the original stream | FAIL | PASS |
-| Interrupted output is carried into the next request | FAIL | PASS |
-| Focus affects the next request's token budget | PASS | PASS |
-| Status board distinguishes new output from the previous turn | FAIL | PASS |
-| Re-tasking closes the old fake stream | PASS | PASS |
-| Kill / respawn retains recent context | PASS | PASS |
-
-A duplicate spawn could previously leave an agent consuming resources without a
-visible reference. Re-tasking could also lose the interrupted agent's partial
-output from its model history. This branch fixes those cases, guards against stale
-generation commits, and bounds the carryover buffer. Conversation history remains
-unbounded.
-
-### Fast / slow recruitment
-
-A reproducible, seeded simulation of 100,000 hypothetical tasks compares always-on
-specialists against adaptive escalation. **Quality, token and timing figures are
-assumptions of the simulation, not live LLM measurements.**
-
-| Strategy | Overall accuracy | Hard-task accuracy | Mean token units | Mean latency |
-|---|---:|---:|---:|---:|
-| Fast only | 79.93% | 34.67% | 500 | 0.40 s |
-| Deep only | 96.38% | 90.06% | 3,200 | 2.40 s |
-| Always recruit specialists | 97.63% | 95.05% | 5,600 | 2.80 s |
-| Adaptive (90% sensitivity, 10% false alarms) | 93.81% | 89.24% | 2,188 | 1.24 s |
-| Adaptive (96% sensitivity, 20% false alarms) | 94.94% | 92.69% | 2,696 | 1.50 s |
-
-Under these assumptions, the first adaptive policy spends about **61% fewer token
-units** and reduces average latency by **56%** compared with always recruiting
-specialists, at the cost of 3.82 percentage points of overall accuracy. The higher
-sensitivity policy misses fewer hard tasks but needs more compute. A real paired
-LLM evaluation under the same token/time budgets is necessary before claiming
-actual savings.
-
-Another candidate improvement is event-driven supervision: under the original
-six-second polling interval, a uniformly arriving change waits an average of
-three seconds just for polling. A debounced event bus could eliminate much of
-that wait, but would not shorten model inference itself.
-
-The adaptive router, evidence ledger, mailboxes, resource budget and event-driven controller are now implemented on this branch. See the adaptive-runtime section above; the measured quality experiment remains open.
-
-Run the offline experiments:
+Run the benchmark's offline tests from the repository root with Python 3.12.
+They check the task definitions, scoring and routing logic without an API key.
+Reproducing the model responses requires paid requests.
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 python3 experiments/lifecycle_probe.py --strict
-python3 experiments/routing_benchmark.py
-PYTHONDONTWRITEBYTECODE=1 python3 experiments/adaptive_runtime_test.py
-PYTHONDONTWRITEBYTECODE=1 python3 experiments/sdk_transport_test.py
+python -B -m unittest discover -s experiments/mixroute
 ```
 
-See [full findings and reproduction steps](experiments/FINDINGS.md),
-[simulation results](experiments/routing_results.csv), and the [changelog](CHANGELOG.md).
+<details>
+<summary>Earlier experiments and runtime checks</summary>
+
+- [Runtime implementation](experiments/ADAPTIVE_RUNTIME.md) covers the router,
+  shared evidence, mailboxes, resource limits and a mocked SDK integration test.
+- [Lifecycle checks and routing simulation](experiments/FINDINGS.md) cover
+  interrupted workers and duplicate launches. The [simulation data](experiments/routing_results.csv)
+  use assumed costs and timings.
+- [Model pilot](experiments/openai_benchmark/README.md) shows cases where Luna
+  gave a wrong answer with 99–100% confidence.
+- [Loop protection](experiments/overseer/README.md) reduced synthetic runaway
+  output by 93.75% in a scripted test. Provider billing was outside that test.
+- [Decision middleware](experiments/decisions/README.md) and its
+  [simulation](experiments/decisions/PERFORMANCE.md) explore when to ask a
+  supervisor for help. In a separate [80-call routing study](experiments/decisions/LIVE_BENCHMARK.md),
+  local checks preserved 16/16 correct routing decisions and reduced estimated
+  cost by 23.1% compared with the same Luna and Sol policy without local checks.
+- [Paired pilot](experiments/mixroute/PROTOCOL.md) describes the earlier
+  comparisons under different spending and token limits.
+
+```bash
+python -B experiments/lifecycle_probe.py --strict
+python -B experiments/adaptive_runtime_test.py
+python -B experiments/sdk_transport_test.py
+python experiments/routing_benchmark.py
+```
+
+See the [changelog](CHANGELOG.md) for the runtime's history.
+
+</details>
 
 ## How it works
+
+The interactive runtime calls its controller **Consciousness** and its
+specialist workers **regions**. The controller reads incoming text or images
+and watches each worker's output as it arrives. It can start, redirect or stop
+workers mid-task. The CLI streams their responses and takes no external actions.
 
 ```
         stdin (perception: text + images)
@@ -150,30 +160,31 @@ See [full findings and reproduction steps](experiments/FINDINGS.md),
 
 - **Each region is an `asyncio` task** streaming from the Messages API. Its output
   accumulates in a buffer that Consciousness can read at any moment.
-- **"Killing" a region** cancels its task, which closes the local HTTP stream. Provider-side cancellation and billing are not yet measured. Before the object is dropped, a *carryover* is kept: the
-  tail of its output and the last few images it was fed.
+- **Stopping a region** closes the local HTTP stream and saves the end of its
+  output and recent images. Provider-side cancellation and billing remain unmeasured.
 - **Respawning with `carry_context: true`** seeds the new instance with that carryover
   plus the kill reason, so it continues rather than cold-starting.
-- **Consciousness is a tool-calling loop.** Each *tick* it receives (1) new perception
-  drained from stdin and (2) a status board — the live tail and state of every region —
-  along with the evidence ledger and shared budget. The fast router can delegate directly; the deep tool-calling supervisor uses the tools below.
-- The controller wakes on perception, first output, completion or a region event; the `TICK_SECONDS` interval remains a watchdog.
+- **The controller** reads new input, each region's status, shared evidence and
+  the remaining budget. The fast router can delegate directly. The deep
+  supervisor uses the tools below.
+- Input, first output, completion and region events wake the controller.
+  The `TICK_SECONDS` timer provides a backup.
 
 ### Supervisor tools
 
 | Tool | Effect |
 |------|--------|
 | `spawn_part`   | Bring a region online with a task (optionally inheriting a killed predecessor's state). |
-| `kill_part`    | Cancel a region's in-flight generation; retain its tail + recent images for respawn. |
-| `send_to_part` | Queue new input FIFO; explicitly set `interrupt: true` to replace an active turn. |
-| `focus`        | Declare where attention goes; the next focused turn has a larger token budget. |
+| `kill_part`    | Stop a region and save recent output and images for a restart. |
+| `send_to_part` | Queue input in arrival order. Set `interrupt: true` to replace an active turn. |
+| `focus`        | Give the selected region a larger token budget on its next turn. |
 | `record_evidence` | Record an unverified hypothesis, supporting claim or contradiction with evidence references. |
 
 ## Files
 
 | File | Purpose |
 |------|---------|
-| `orchestrator.py`         | The runtime: region tasks, streaming, kill/carryover, the Consciousness tick loop. |
+| `orchestrator.py`         | Runs the controller, manages regions and streams their responses. |
 | `consciousness.yaml`      | Controller models, routing, budget settings and tool definitions. |
 | `runtime_support.py` | Budget reservations, bounded evidence ledger, verified route parsing and wake signals. |
 | `scenario_bicameral.yaml` | **2 regions** — left (sequential/verbal/analytic) vs. right (holistic/spatial/affective). |
@@ -186,14 +197,16 @@ effort, carryover budget, modalities), and points at a Consciousness config via
 
 ## Install
 
-Python 3.11 or newer.
+Use Python 3.11 or newer for the interactive runtime. The benchmark tests use Python 3.12.
 
 ```bash
-pip install anthropic pyyaml
-export ANTHROPIC_API_KEY=sk-ant-...
+python -m pip install anthropic pyyaml
 ```
 
 ## Run
+
+Set `ANTHROPIC_API_KEY` in your environment and check that your account has access
+to the configured models. The interactive runtime makes billable API calls.
 
 ```bash
 python orchestrator.py scenario_faculties.yaml
@@ -201,12 +214,12 @@ python orchestrator.py scenario_faculties.yaml
 # (defaults to scenario_faculties.yaml if omitted)
 ```
 
-Then type stimuli at the prompt:
+Try a text prompt or a local image, then enter `quit` to exit.
 
 ```
 > a loud crash comes from the next room
-> img:/path/to/photo.png a person waving at the door   # send an image (+ optional caption)
-> quit                                                  # exit
+> img:/path/to/photo.png a person waving at the door
+> quit
 ```
 
 Perception is fed to Consciousness, which routes it to regions and prints their
@@ -218,9 +231,10 @@ streamed output tagged by source:
 
 ## Models
 
-- **Fast router** defaults to `claude-haiku-4-5`; the **deep supervisor** defaults to `claude-fable-5`. A refusal is terminal for that request, rather than automatically retried on another model. Set router.enabled to false for slow-only mode. Model availability has not been tested with live calls.
-- **Regions** run on `claude-opus-4-8` at low effort — fast and cheap, since
-  Consciousness is where the deliberation lives. Focused regions get more tokens.
+- The **fast router** defaults to `claude-haiku-4-5` and the **deep supervisor**
+  to `claude-fable-5`. Set `router.enabled` to `false` for slow-only mode.
+  A refusal ends that request. Live model availability is unverified.
+- **Regions** use `claude-opus-4-8` at low effort by default. Focused regions get more tokens.
 
 Image-capable regions (marked `modalities: [text, image]`) can receive forwarded
 perception images; text-only regions cannot.
@@ -237,12 +251,14 @@ Runtime knobs live at the top of `orchestrator.py`:
 | `MAX_TOOL_ROUNDS_PER_TICK` | Max tool-call rounds Consciousness may take in one tick. |
 | `TICK_SECONDS` | Watchdog cadence while regions are still generating. |
 
-Session limits and router thresholds are configured in `consciousness.yaml`; see [defaults and semantics](experiments/ADAPTIVE_RUNTIME.md).
+See [defaults and semantics](experiments/ADAPTIVE_RUNTIME.md) for session limits and router thresholds in `consciousness.yaml`.
 
 Carryover budget (how much of a killed region survives) is per-scenario, under
 `defaults.carryover` (`text_tail_chars`, `last_images`).
 
 ## Author's Thoughts
+
+*The original motivation, written before the two-tier controller was implemented.*
 
 The current design uses a single "overseer" Consciousness backed by a large, capable
 model. That works — but I don't think it's the right way.
