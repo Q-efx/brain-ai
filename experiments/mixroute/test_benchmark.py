@@ -35,9 +35,11 @@ class Routing(TestCase):
                 data = {"trace": c["trace"]}
                 if path.endswith("completions"):
                     self.assertEqual(json.loads(body["messages"][1]["content"]), data)
-                elif model == r.GEMINI:
+                elif model in (r.GEMINI, r.GEMINI1):
                     self.assertEqual(json.loads(body["input"]), data)
                     self.assertEqual(len(body["questions"]), 1 if variant == "gemini_choice" else 5)
+                    if model == r.GEMINI1:
+                        self.assertEqual(body["questions"], r.packet("gemini_five", c["trace"])[1]["questions"])
                 elif model == r.JEV:
                     self.assertEqual(path, "/v1/systemone")
                     self.assertIn(body["state"], (data, c["trace"], json.dumps(data, ensure_ascii=False), json.dumps(data)))

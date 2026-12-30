@@ -22,6 +22,7 @@ Each live arm receives the same shuffled traces, one independent request per cas
 | luna_choice | GPT-6 Luna Decisions | Does a single native choice suffice? |
 | luna_five | GPT-6 Luna Decisions | What do a progress score and three predicates add? |
 | gemini_five | Gemini Decision 2 | How well does another native decision model apply the same rubric? |
+| gemini1_five | [Gemini Decision 1](https://mixroute.ai/models/gemini-decision-1/) | Do the same questions perform differently at the same list rates? |
 | gemini_choice | Gemini Decision 2 | Can one choice reduce token usage while preserving accuracy? |
 | jev_choice | [Jev 1.16](https://mixroute.ai/models/jev-1-16-0/) | Can one System One choice detect missed reviews at USD 0.042 per million input tokens? |
 | jev_five | Jev 1.16 | Do the four additional questions improve the choice or the guarded result? |
