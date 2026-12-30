@@ -146,6 +146,21 @@ class Routing(TestCase):
         self.assertNotIn("dummy", out.getvalue())
         self.assertNotIn("SUMMARY", out.getvalue())
 
+    @patch("routers.http.client.HTTPSConnection")
+    def test_503_reports_only_known_diagnostics(self, conn):
+        response = conn.return_value.getresponse.return_value
+        response.status = 503
+        for detail, code in (("no available channel", "_no_available_channel"),
+                             ("无可用渠道", "_no_available_channel"),
+                             ("unsupported", "_unsupported"),
+                             ("capacity", "_capacity"),
+                             ("model not found", "_model_not_found"),
+                             ("unknown", "")):
+            with self.subTest(detail=detail):
+                response.read.return_value = (detail + " private details").encode()
+                with self.assertRaisesRegex(r.Unavailable, f"^http_503{code}$"):
+                    r.post("/v1/decisions", {}, "dummy")
+
     def test_missing_model_and_mismatched_response(self):
         with patch.object(r, "post", return_value={"model": "unexpected"}):
             with self.assertRaises(r.Unavailable):
