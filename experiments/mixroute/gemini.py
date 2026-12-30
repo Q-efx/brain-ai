@@ -92,7 +92,7 @@ def _contains_refusal(value):
     return False
 
 
-def normalize(payload):
+def normalize(payload, *, choice_only=False):
     """Convert a Google Decisions response to the middleware's answer shape."""
     if not isinstance(payload, dict):
         raise TypeError("response must be an object")
@@ -109,7 +109,7 @@ def normalize(payload):
     answers = payload["answers"]
     if not isinstance(answers, dict):
         raise TypeError("answers must be an object")
-    if set(answers) != set(QUESTION_TYPES):
+    if set(answers) != ({"action"} if choice_only else set(QUESTION_TYPES)):
         raise ValueError("missing or unexpected answer names")
     normalized = []
     for name, answer in answers.items():

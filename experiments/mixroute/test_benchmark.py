@@ -35,11 +35,20 @@ class Routing(TestCase):
                 data = {"trace": c["trace"]}
                 if path.endswith("completions"):
                     self.assertEqual(json.loads(body["messages"][1]["content"]), data)
-                elif variant == "gemini_five":
+                elif model == r.GEMINI:
                     self.assertEqual(json.loads(body["input"]), data)
+                    self.assertEqual(len(body["questions"]), 1 if variant == "gemini_choice" else 5)
                 else:
                     self.assertEqual(body["input"][0]["content"][0]["data"], data)
                     self.assertEqual(len(body["questions"]), 1 if variant == "luna_choice" else 5)
+
+    def test_single_gemini_answer(self):
+        body = {"answers": {"action": {"type": "choice", "choice": "continue",
+                "confidence": .7, "probabilities": {"continue": .7, "review": .3, "finish": 0}}}}
+        with patch.object(r, "post", return_value=body):
+            prediction = r.predict("gemini_choice", "Test", r.Local(), "dummy")
+            self.assertEqual((prediction["raw"], prediction["guarded"]), ("continue", "review"))
+            self.assertTrue(r.predict("gemini_five", "Test", r.Local(), "dummy")["invalid"])
 
     def test_hold_refusal(self):
         for variant in ["luna_five", "luna_choice"]:
