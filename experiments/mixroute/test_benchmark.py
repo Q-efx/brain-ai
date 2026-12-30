@@ -35,8 +35,9 @@ class Routing(TestCase):
                 data = {"trace": c["trace"]}
                 if path.endswith("completions"):
                     self.assertEqual(json.loads(body["messages"][1]["content"]), data)
-                elif variant == "gemini_five":
+                elif model in (r.GEMINI, r.GEMINI1):
                     self.assertEqual(json.loads(body["input"]), data)
+                    self.assertEqual(body["questions"], r.packet("gemini_five", c["trace"])[1]["questions"])
                 else:
                     self.assertEqual(body["input"][0]["content"][0]["data"], data)
                     self.assertEqual(len(body["questions"]), 1 if variant == "luna_choice" else 5)

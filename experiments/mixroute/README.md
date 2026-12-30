@@ -15,6 +15,7 @@ Each live arm receives the same shuffled traces, one independent request per cas
 | luna_choice | GPT-6 Luna Decisions | Does a single native choice suffice? |
 | luna_five | GPT-6 Luna Decisions | What do a progress score and three predicates add? |
 | gemini_five | Gemini Decision 2 | How well does another native decision model apply the same rubric? |
+| gemini1_five | [Gemini Decision 1](https://mixroute.ai/models/gemini-decision-1/) | Do the same questions perform differently at the same list rates? |
 | sol_json | GPT-6.2 Sol, low reasoning | Does a more expensive router resolve the close calls? |
 
 Raw accuracy is the primary comparison. A complete pair requires both raw actions to match. For five-question variants, record the most probable progress level and the loop, conflict and readiness probabilities at a 0.5 classification threshold. The raw comparison includes refusals and malformed answers as misses. Neither can authorize completion.
