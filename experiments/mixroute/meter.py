@@ -228,8 +228,10 @@ class Session:
         workflow = self.ticket.tool not in ("","test") and role not in fields
         if workflow or role in fields:
             names = ("tool",*self.ticket.keys) if workflow else fields[role]
+            integer_fields = ("bytes","available","order","cents","counter","units","kg","floor",
+                              "free","copies","grams","pages","staff","outstanding")
             props = {k:dict(type="boolean" if role=="blinded_grade" else
-                            "integer" if k in ("bytes","available","order") else "string") for k in names}
+                            "integer" if k in integer_fields else "string") for k in names}
             schema = dict(type="object",properties=props,required=list(names),additionalProperties=False)
             body["response_format"] = dict(type="json_schema",json_schema=dict(
                 name="workflow" if workflow else role,strict=True,schema=schema))

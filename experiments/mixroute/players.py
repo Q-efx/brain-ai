@@ -8,7 +8,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from runtime_support import EvidenceLedger
 from meter import Session, Limit, Unavailable, LUNA, SOL, TERRA, JEV, GEMINI, dump
-from workbench import Workspace, public_check
+from workbench import Workspace, public_check, FLOWS
 import methods
 
 CORE = ("A","B","C","D-Jev","D-Gemini","E")
@@ -68,9 +68,12 @@ def fan(function, count=2, serial=False):
 
 
 def execute(ticket, arm, mode, account):
-    if arm not in CORE+CONTROLS+ABLATE+LOW:
+    if arm not in CORE+CONTROLS+ABLATE+LOW+("Route","OldC"):
         raise ValueError(arm)
     s = Session(account,mode,ticket)
+    annotate = arm!="OldC"
+    if arm=="OldC":
+        arm="LowC"
     if arm in LOW:
         s.effort_floor = True
         arm = arm[-1]
@@ -140,6 +143,11 @@ def execute(ticket, arm, mode, account):
         state["route"] = "synthesis"
         # Promote the most advanced workspace, with its operation receipts, for final edits.
         ws = max(works,key=lambda w:w.ws.pos).ws
+        if annotate and ticket.tool in FLOWS and ws.pos==len(FLOWS[ticket.tool]):
+            context += ("\nWorkspace state: all operations completed. The directory instruction was for "
+                        "the initial worker. This session cannot restart. Use the completed receipts and "
+                        "submit tool final now. The supplied answers may still be wrong.")
+            state["closure_shown"] = True
         try:
             result = single(s,ticket,"supervisor","Supervise and reconcile the proposals. Verify independently. "
                             "Return the best final JSON.",model,effort,workspace=ws,context=context)
@@ -173,6 +181,11 @@ def execute(ticket, arm, mode, account):
             if not attempts:
                 raise Limit
             best = methods.vote(attempts)
+        elif arm=="Route":
+            route, confidence = methods.preflight(s,ticket)
+            strong = route!="direct" or confidence<.8
+            state.update(route="one_sol" if strong else "one_luna",recruited=strong)
+            best = single(s,ticket,model=SOL if strong else LUNA,effort="low")
         elif arm in ("E","FixedEffort","FixedModel"):
             route, confidence = methods.preflight(s,ticket)
             if route=="direct" and confidence>=.8:

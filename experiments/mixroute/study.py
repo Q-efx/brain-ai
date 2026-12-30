@@ -99,7 +99,7 @@ def trial(account,case,arm,mode,repeat,order,phase):
     return assess(account,case,r)
 
 
-def collect(pool,account,jobs,phase,rows,out,report):
+def collect(pool,account,jobs,phase,rows,out,report,prefix=PREFIX):
     todo = iter(enumerate(jobs,len(rows)+1))
     pending = set()
     done_count = 0
@@ -124,7 +124,7 @@ def collect(pool,account,jobs,phase,rows,out,report):
                 "seconds","checks","regressed","repaired","recovered")})
             report.row("tasks",case=r["id"],arm=r["arm"],mode=r["mode"],quality=r["quality"],
                        outcome="correct" if r["success"] else "wrong",latency=r["seconds"])
-            report.step(done_count,completed=len(rows)-PREFIX,spend_estimate=account.charged)
+            report.step(done_count,completed=len(rows)-prefix,spend_estimate=account.charged)
             report.spend(account.charged)
 
 

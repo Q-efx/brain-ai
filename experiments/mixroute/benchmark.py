@@ -135,5 +135,5 @@ def main():
 
 
 if __name__ == "__main__":
-    import study
-    study.main(orx)
+    import validation
+    validation.main(orx)

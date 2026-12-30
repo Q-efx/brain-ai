@@ -1,15 +1,16 @@
 <signal name="completed" label="New task executions" digits="0" />
 <signal name="spend_estimate" label="List USD including evaluation and unknown reserves" digits="5" unit=" USD" better="lower" />
-<signal name="direct_pass" label="Direct" digits="1" unit="%" scale="100" better="higher" />
-<signal name="review_pass" label="Self-review" digits="1" unit="%" scale="100" better="higher" />
-<signal name="brain_pass" label="Brain" digits="1" unit="%" scale="100" better="higher" />
-<signal name="adaptive_pass" label="Adaptive" digits="1" unit="%" scale="100" better="higher" />
+<signal name="new_direct" label="Direct low" digits="1" unit="%" scale="100" better="higher" />
+<signal name="new_review" label="Self-review low" digits="1" unit="%" scale="100" better="higher" />
+<signal name="new_team" label="Brain low" digits="1" unit="%" scale="100" better="higher" />
+<signal name="new_adaptive" label="Adaptive" digits="1" unit="%" scale="100" better="higher" />
+<signal name="new_route" label="Route once" digits="1" unit="%" scale="100" better="higher" />
 <signal name="quality" label="Quality" digits="2" better="higher" />
 <signal name="latency" label="End-to-end" digits="2" unit=" s" better="lower" />
-<view headline="direct_pass completed">
+<view headline="new_direct completed">
   <stats of="completed spend_estimate" />
-  <text>Held-out success below uses the natural mode and first attempts. Live rows cover all modes.</text>
-  <stats of="direct_pass review_pass brain_pass adaptive_pass" />
+  <text>Success is measured on the first attempt for each of the 105 fresh tasks.</text>
+  <stats of="new_direct new_review new_team new_adaptive new_route" />
   <cells from="tasks" title="Recent task outcomes in completion order" />
   <table name="tasks" columns="case arm mode quality latency outcome" last="18" />
 </view>

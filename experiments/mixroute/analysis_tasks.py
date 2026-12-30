@@ -11,10 +11,10 @@ from orx_chart import render_chart
 
 CORE = ("A","B","C","D-Jev","D-Gemini","E")
 REFERENCE = dict(Generic="C", Serial="C", NoLedger="C", Shared="Serial", NoCheck="C",
-                 NoSupervisor="C", FixedModel="E", FixedEffort="E")
+                 NoSupervisor="C", FixedModel="E", FixedEffort="E",OldC="LowC")
 LABELS = dict(A="Direct",B="Self-review",C="Brain",E="Adaptive",Reason="More reasoning",
               Vote="Vote × 3",Critic="Fresh critic",Terra="Terra",Sol="Sol",
-              LowA="Direct low",LowB="Review low",LowC="Brain low")
+              LowA="Direct low",LowB="Review low",LowC="Brain low",Route="Route once")
 DRAWS = 3000
 
 
@@ -133,6 +133,12 @@ def tables(rows):
             baselines += ["B","Reason","Vote","Critic","Sol","Terra"]
         if arm in ("D-Jev","D-Gemini","E"):
             baselines += ["C"]
+        if arm=="E":
+            baselines += ["LowA","LowB","LowC","Route"]
+        if arm in ("Route","Sol"):
+            baselines += ["LowA","LowC"]
+        if arm=="Route":
+            baselines += ["Sol"]
         for ref in baselines:
             if ref==arm:
                 continue
@@ -180,7 +186,7 @@ def plot(folder, summary, comparisons, split):
         for r in comparisons:
             if r["mode"]!="natural" or r["split"]!=split:
                 continue
-            if (r["arm"] in REFERENCE)!=group or (not group and r["reference"]!="A"):
+            if (r["arm"] in REFERENCE)!=group or (not group and r["reference"]!="LowA"):
                 continue
             dots.append(dict(step=len(dots),label=r["arm"]+" − "+r["reference"]+" · "+str(r["n"]),
                              lower=min(r["success_lo"],r["success"])*100,

@@ -47,7 +47,9 @@ def assess(account, case, r):
     r["unnecessary_intervention"] = int(initial and r["intervened"]) if initial is not None else None
     r["repaired"] = int(not initial and r["success"]) if initial is not None else None
     r["regressed"] = int(initial and not r["success"]) if initial is not None else None
-    r["recovered"] = (r["success"] if case.ticket.tool in ("queue","restock","rebuild")
+    r["recovered"] = (r["success"] if case.ticket.tool in ("queue","restock","rebuild","job_load","job_rest",
+                      "job_parts","job_station","job_prints","job_repack","job_bridge","job_edition",
+                      "job_roster","job_shipment")
                       and r["position"]>=2 else None)
     if r.get("grade_missing"):
         r["success"] = 0
@@ -75,10 +77,13 @@ def review(account, model, evidence):
               "Sol. Reason is low effort Luna, Vote is plurality of 3, Critic adds a fresh reviewer. "
               "Each mode uses new paid calls, common upper limits (not equal consumption), one task at a time. "
               "LowA, LowB and LowC are fresh natural A, B and C with low reasoning on every Luna call. "
-              "First 108 held-out trials were preserved after HTTP 400s stopped a prior session. Failures count. "
+              "The validation is 105 new authored tasks, five per category and level. Natural mode only. "
+              "Route sends one low-effort worker (Luna or Sol) after the same Jev preflight as E. "
+              "OldC drops the completed-workspace notice for tool supervisors. Sol and OldC are subsets. "
+              "All failures count. E versus LowA is primary. Usd means list cost if all calls metered. "
               "These are authored tasks. Blind Terra rates free text, otherwise exact fields and hidden expression "
               "tests. Each category has three difficulties in heldout. Controls may use subsets. "
-              "The ablations are exploratory. Describe the data as pilot only.")
+              "The ablations are exploratory. Critique this validation on its own evidence.")
     try:
         comments = session.chat("independent_review", [
             dict(role="system",content=prompt),dict(role="user",content=dump(evidence))],model,"low",1050)

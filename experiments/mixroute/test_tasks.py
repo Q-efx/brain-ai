@@ -119,8 +119,9 @@ class Tasks(unittest.TestCase):
                 self.assertEqual(route["route"],expected)
 
     def test_protocol_is_consistent(self):
+        import validation
         plan = json.loads((Path(__file__).parent/"plan.json").read_text(encoding="utf-8"))
-        self.assertEqual(study.plan(),plan["plan"])
+        self.assertEqual(validation.plan(),plan["plan"])
 
     @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
     @patch("routers.post",side_effect=wire)

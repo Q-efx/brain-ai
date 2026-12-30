@@ -1,15 +1,14 @@
 {
   "plan": [
     {"phase":"setup","of":1},
-    {"phase":"comparison","of":431,"unit":"tasks"},
-    {"phase":"sensitivity","of":98,"unit":"tasks"},
-    {"phase":"effort","of":63,"unit":"tasks"},
+    {"phase":"validation","of":525,"unit":"tasks"},
+    {"phase":"controls","of":50,"unit":"tasks"},
     {"phase":"review","of":2,"unit":"reviews"},
     {"phase":"export","of":1}
   ],
   "brief": {
-    "question":"Does orchestration improve final task success relative to direct responses and extra inference?",
-    "healthy":"143 verified earlier rows, then 431 new held-out comparisons, 98 repeat and ablation trials, 63 new matched low-effort trials and two independent reviews.",
+    "question":"Does adaptive Brain beat direct low-effort Luna on 105 fresh tasks? Can one routed worker suffice?",
+    "healthy":"525 fresh trials, then 50 subset and repeat checks and two independent reviews. Inter-trial admission waits are intentional.",
     "noise":"The workflows have different tool counts and latency. Budget denials are outcomes. Only export reports overall held-out success.",
     "worth_a_flag":"A stopped study or a burst of transport errors. Isolated HTTP errors are separate tracked outcomes. Earlier development saw malformed JSON especially with reasoning disabled."
   }
