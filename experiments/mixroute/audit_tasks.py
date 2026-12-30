@@ -74,6 +74,8 @@ def review(account, model, evidence):
               "and Luna coordinator plus synthesis, D adds acceptance gate, E routes through Jev and may use "
               "Sol. Reason is low effort Luna, Vote is plurality of 3, Critic adds a fresh reviewer. "
               "Each mode uses new paid calls, common upper limits (not equal consumption), one task at a time. "
+              "LowA, LowB and LowC are fresh natural A, B and C with low reasoning on every Luna call. "
+              "First 108 held-out trials were preserved after HTTP 400s stopped a prior session. Failures count. "
               "These are authored tasks. Blind Terra rates free text, otherwise exact fields and hidden expression "
               "tests. Each category has three difficulties in heldout. Controls may use subsets. "
               "The ablations are exploratory. Describe the data as pilot only.")

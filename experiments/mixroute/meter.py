@@ -14,7 +14,7 @@ from routers import LUNA, SOL, GEMINI, JEV, Unavailable
 
 TERRA = "gpt-6.1-terra"
 RATES = {**routers.RATES, TERRA:(1,5)}
-MAX_USD = 1.45  # Prior run used < $0.05 including unpriced reserves.
+MAX_USD = 1.35  # Prior two runs together used < $0.15 including unpriced reserves.
 RPM = 54
 LOCK = threading.RLock()
 
@@ -43,6 +43,8 @@ class Account:
         self.held = self.charged = 0.
         self.fatal = ""
         self.errors = 0
+        self.failures = deque(maxlen=50)
+        self.streak = {}
         self.starts = deque()
         self.cooldown = 0
         self.rpm = RPM
@@ -77,6 +79,7 @@ class Session:
         self.started = time.perf_counter()
         self.calls = []
         self.denied = []
+        self.effort_floor = False
 
     def reserve(self, model, estimated, output, role):
         acc = self.account
@@ -178,6 +181,9 @@ class Session:
             except (TypeError,ValueError,RecursionError):
                 pass
             call["malformed"] = True
+            stripped = raw.strip()
+            call["shape"] = ("empty" if not stripped else "fence" if stripped.startswith("```")
+                             else "object-like" if stripped.startswith("{") else "other")
             return {}
         except (Unavailable,TypeError,KeyError,AttributeError,ValueError,OverflowError,RecursionError) as err:
             call["error"] = str(err) if isinstance(err,Unavailable) else "bad_envelope"
@@ -198,16 +204,22 @@ class Session:
                 acc.charged += spent
                 if "usd" not in call:
                     call["reserved_unknown_usd"] = reserve
-                if "error" in call and call["error"] not in ("refused","http_429"):
-                    acc.errors += 1
-                    if acc.errors>=3 or call["error"] in ("http_401","http_403","usage_missing",
-                                                          "model_mismatch","sensitive_output",
-                                                          "account_limit","extended_rate_limit"):
+                if call.get("error") not in ("refused","http_429"):
+                    bad = int("error" in call)
+                    acc.errors += bad
+                    acc.failures.append(bad)
+                    acc.streak[model] = (acc.streak.get(model,0)+1 if bad else 0)
+                    if bad and (acc.streak[model]>=4 or sum(acc.failures)>=8 or
+                                call["error"] in ("http_401","http_403","usage_missing",
+                                                 "model_mismatch","sensitive_output",
+                                                 "account_limit","extended_rate_limit")):
                         acc.fatal = call["error"]
                 if self.usd>self.usd_cap+1e-10 or self.tokens>self.cap or acc.charged>acc.maximum:
                     acc.fatal = "budget_overrun"
 
     def chat(self, role, messages, model=LUNA, reasoning="none", output=384):
+        if self.effort_floor and model==LUNA:
+            reasoning,output = "low",1152
         body = dict(model=model,messages=messages,reasoning_effort=reasoning,
                     response_format={"type":"json_object"})
         fields = {"coordinate": ("primary","audit"), "critic": ("finding",),

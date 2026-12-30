@@ -1,4 +1,14 @@
-# Brain AI paired task study · version 1.1
+# Brain AI paired task study · version 1.2
+
+## Continuation after an interrupted comparison
+
+The version 1.1 run 0ba68b0b-d34d-4a7e-ab34-34737c662a3c completed its 35 development trials and 108 held-out trials. Three HTTP 400s stopped that run. Preserve all 143 rows, including those failures, after checking the original results checksum, task definitions and randomized order. The primary design below stays fixed. The continuation runs the 431 remaining comparison trials and 98 sensitivity trials. The 63 extra observations in a separate phase bring the total to 735. The 76 rows of the earlier incomplete version 1.0 development session are excluded entirely.
+
+The new phase reruns A, B and C as LowA, LowB and LowC on the same 21 natural tickets in a separate shuffled block. Every Luna call in this phase uses low effort with a maximum output of 1152 tokens. This exploratory comparison was added after observing malformed completions in the partial results. Treat the block as a test of effort and response allowance together, with no claim of independent confirmation. The clean columns in paired.csv are a sensitivity analysis restricted to pairs without service errors or missing grades. Keep invalid model replies and budget-limit outcomes in both analyses.
+
+Never retry HTTP 400 requests. Retain the output, if any, according to the original policy. Stop if four consecutive errors occur for a model, eight errors occur in 50 calls, or an account or metering safeguard fires. Report unpriced attempts as unknown, with conservative reservations alongside metered costs. The cost chart uses their sum. The continuation has a USD 1.35 guard, keeping cumulative estimates and reservations across the three launches under USD 1.50. Exact charges remain unknown without invoice data.
+
+For reproduction, the directory of the 1.1 run must be a sibling of the new output directory, containing results.json, order.json and scenarios.json. The new stream contains only newly attempted trials. The full exports include source_run for both blocks. The combined estimate includes the 1.1 run, while the initial version 1.0 development cost is separate.
 
 ## Decision rule
 

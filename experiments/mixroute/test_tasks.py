@@ -43,7 +43,8 @@ class Tasks(unittest.TestCase):
         self.assertEqual(len(set(c.ticket.prompt for c in suite())),28)
         self.assertEqual(len(set(c.id for c in suite())),28)
         plan = study.design(suite())
-        self.assertEqual([len(jobs) for p,jobs in plan],[35,539,98])
+        self.assertEqual([len(jobs) for p,jobs in plan],[35,539,98,63])
+        self.assertEqual(study.schedule_rows(plan)[study.PREFIX:],study.schedule_rows(study.remaining()))
         for c in main:
             cells = {(arm,mode) for item,arm,mode,rep in plan[1][1] if c==item and arm in players.CORE}
             self.assertEqual(len(cells),18)
@@ -120,6 +121,27 @@ class Tasks(unittest.TestCase):
     def test_protocol_is_consistent(self):
         plan = json.loads((Path(__file__).parent/"plan.json").read_text(encoding="utf-8"))
         self.assertEqual(study.plan(),plan["plan"])
+
+    @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
+    @patch("routers.post",side_effect=wire)
+    def test_matched_effort(self,post):
+        for arm,calls in zip(players.LOW,(1,2,4)):
+            result = players.execute(CASES["p-noise"].ticket,arm,"natural",meter.Account())
+            self.assertEqual(result["calls"],calls)
+            self.assertTrue(all(c["effort"]=="low" and c["output_limit"]==1152 for c in result["trace"]))
+
+    @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
+    def test_isolated_failures_are_counted(self):
+        acc = meter.Account()
+        with patch("routers.post",side_effect=meter.Unavailable("http_400")):
+            row = study.trial(acc,CASES["p-noise"],"A","natural",0,1,"comparison")
+            self.assertTrue(analysis.service_failure(row))
+            self.assertIsNone(analysis.summarise([row])["usd"])
+            self.assertEqual(row["success"],0)
+            self.assertFalse(acc.fatal)
+            for _ in range(3):
+                players.execute(CASES["p-noise"].ticket,"A","natural",acc)
+            self.assertEqual(acc.fatal,"http_400")
 
     @patch.dict("os.environ",{"MIXROUTE_API_KEY":"unpublished-test-marker"})
     def test_strict_tool_turns_and_receipt(self):

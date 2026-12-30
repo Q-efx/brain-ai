@@ -1,4 +1,4 @@
-<signal name="completed" label="Task executions" digits="0" />
+<signal name="completed" label="New task executions" digits="0" />
 <signal name="spend_estimate" label="List USD including evaluation and unknown reserves" digits="5" unit=" USD" better="lower" />
 <signal name="direct_pass" label="Direct" digits="1" unit="%" scale="100" better="higher" />
 <signal name="review_pass" label="Self-review" digits="1" unit="%" scale="100" better="higher" />

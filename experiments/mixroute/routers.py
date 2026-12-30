@@ -161,6 +161,19 @@ def post(path, body, key, *, max_bytes=6000):
                                          "Content-Type": "application/json"})
         response = conn.getresponse()
         if response.status != 200:
+            if response.status == 400:
+                # Keep only allowlisted diagnostic codes. Never echo the upstream message or headers.
+                problem = response.read(8192).lower()
+                for code,terms in {
+                    "schema":(b"json_schema", b"response_format", b"invalid schema"),
+                    "length":(b"context length", b"max_tokens", b"too many tokens"),
+                    "reasoning":(b"reasoning_effort",),
+                    "policy":(b"content_filter",b"safety policy"),
+                    "tool":(b"tool_call",b"tool_choice"),
+                }.items():
+                    if any(term in problem for term in terms):
+                        raise Unavailable("http_400_"+code)
+                raise Unavailable("http_400")
             if response.status == 429:
                 details = response.read(8192).lower()
                 if any(term in details for term in (b"balance", b"spend_limit", b"insufficient_quota",

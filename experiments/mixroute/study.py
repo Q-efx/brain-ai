@@ -2,6 +2,7 @@
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import asdict
 from pathlib import Path
+import hashlib
 import json
 import os
 import random
@@ -11,12 +12,15 @@ import time
 from analysis_tasks import export,write_json
 from audit_tasks import assess, review
 from meter import Account, RATES, MAX_USD, RPM, SOL, TERRA
-from players import ABLATE, CORE, CONTROLS, execute
+from players import ABLATE, CORE, CONTROLS, LOW, execute
 from tasks_v1 import suite
 
 ROOT = Path(__file__).parent
 SEED = 781671
 WORKERS = 1
+PREVIOUS = "0ba68b0b-d34d-4a7e-ab34-34737c662a3c"
+PREFIX = 143
+CHECKSUM = "e97664e785d3ef2efdfac5175d325b0712117150981a834d4e85ebe2a541f7a3"
 SUBSET = ("locker","shards","reroute","cohorts","handoff","rebuild","gate")
 
 
@@ -33,15 +37,45 @@ def design(cases):
                   or (job[0].id,job[1]) in (("p-noise","D-Jev"),("p-noise","Critic"),("p-atlas","Sol"))]),
         ("comparison",cross(main,CORE+CONTROLS[:3])+cross(common,CONTROLS[3:])
          +cross(main,CORE+CONTROLS[:2],"money")+cross(main,CORE+CONTROLS[:2],"tokens")),
-        ("sensitivity",cross(common,ABLATE)+cross(common,CORE,repeat=1))]
+        ("sensitivity",cross(common,ABLATE)+cross(common,CORE,repeat=1)),
+        ("effort",cross(main,LOW))]
     for _,jobs in phases:
         rng.shuffle(jobs)
     return phases
 
 
+def remaining():
+    phases = design(suite())
+    return [("comparison",phases[1][1][PREFIX-len(phases[0][1]):]),*phases[2:]]
+
+
+def schedule_rows(phases):
+    return [[p,c.id,a,m,r] for p,jobs in phases for c,a,m,r in jobs]
+
+
+def restore(directory):
+    data = (directory/"results.json").read_bytes()
+    if hashlib.sha256(data).hexdigest()!=CHECKSUM:
+        raise ValueError("Unexpected results file. No requests sent.")
+    rows = json.loads(data)
+    tasks = suite()
+    if json.loads((directory/"scenarios.json").read_text(encoding="utf-8"))!=json.loads(
+            json.dumps([asdict(c) for c in tasks])):
+        raise ValueError("Ticket definitions have changed")
+    schedule = schedule_rows(design(tasks))
+    old = json.loads((directory/"order.json").read_text(encoding="utf-8"))
+    if len(rows)!=PREFIX or old!=schedule[:len(old)] or old+schedule_rows(remaining()[-1:])!=schedule:
+        raise ValueError("Schedule mismatch")
+    for i,r in enumerate(rows):
+        if r["order"]!=i+1 or [r[k] for k in ("phase","id","arm","mode","repeat")]!=schedule[i]:
+            raise ValueError("Incomplete or reordered prefix")
+        r["source_run"] = PREVIOUS
+    return rows
+
+
 def plan():
     return [dict(phase="setup",of=1)]+[
-        dict(phase=name,of=len(jobs),unit="tasks") for name,jobs in design(suite())]+[
+        dict(phase=name,of=len(jobs),unit="tasks") for name,jobs in remaining()]+[
             dict(phase="review",of=2,unit="reviews"),dict(phase="export",of=1)]
 
 
@@ -59,7 +93,8 @@ def log(kind,obj):
 def trial(account,case,arm,mode,repeat,order,phase):
     queue = account.pace(admit=True)
     r = dict(id=case.id,category=case.category,difficulty=case.difficulty,split=case.split,
-             arm=arm,mode=mode,repeat=repeat,order=order,phase=phase,admission_delay=queue)
+             arm=arm,mode=mode,repeat=repeat,order=order,phase=phase,admission_delay=queue,
+             source_run=os.environ.get("ORX_RUN_ID"))
     r.update(execute(case.ticket,arm,mode,account))
     return assess(account,case,r)
 
@@ -89,7 +124,7 @@ def collect(pool,account,jobs,phase,rows,out,report):
                 "seconds","checks","regressed","repaired","recovered")})
             report.row("tasks",case=r["id"],arm=r["arm"],mode=r["mode"],quality=r["quality"],
                        outcome="correct" if r["success"] else "wrong",latency=r["seconds"])
-            report.step(done_count,completed=len(rows),spend_estimate=account.charged)
+            report.step(done_count,completed=len(rows)-PREFIX,spend_estimate=account.charged)
             report.spend(account.charged)
 
 
@@ -102,7 +137,7 @@ def audit_packet(summary,comp,rows):
     totals = [{k:x[k] for k in ("arm","mode","n","hits","quality","usd","seconds","limits","errors",
                                 "recruited","regress")} for x in summary if x["split"]==split and not x["repeat"]]
     diffs = [{k:x[k] for k in ("arm","reference","n","wins","losses","exact_p")}
-             for x in comp if x["mode"]=="natural" and x["split"]==split and x["reference"] in ("A","C")]
+             for x in comp if x["mode"]=="natural" and x["split"]==split and x["reference"] in ("A","C","LowA")]
     cases = {i:{"passed":sorted(r["arm"] for r in subset if r["id"]==i and r["success"]),
                 "failed":sorted(r["arm"] for r in subset if r["id"]==i and not r["success"])}
              for i in sorted(set(r["id"] for r in subset))}
@@ -110,7 +145,7 @@ def audit_packet(summary,comp,rows):
 
 
 def main(orx):
-    stages = design(suite())
+    stages = remaining()
     report = orx.progress(total=1,phase="setup",interval=.2)
     if not os.environ.get("MIXROUTE_API_KEY","").strip():
         raise SystemExit("Missing MIXROUTE_API_KEY. No requests sent.")
@@ -119,16 +154,18 @@ def main(orx):
     for name in ("analysis_tasks.py","orx-chart.html","orx_chart.py","PROTOCOL.md"):
         shutil.copyfile(ROOT/name,folder/name)
     start = time.perf_counter()
-    config = dict(seed=SEED,version="1.1",run=folder.name,commit=os.environ.get("ORX_COMMIT"),
+    config = dict(seed=SEED,version="1.2",run=folder.name,commit=os.environ.get("ORX_COMMIT"),
+                  source=PREVIOUS,preserved_rows=PREFIX,
                   concurrency=WORKERS,rates_per_million=RATES,primary="strict completion",
                   run_ceiling_usd=MAX_USD,network_retries=2,initial_rpm=RPM,
-                  arms=CORE+CONTROLS+ABLATE,stages=plan(),sensitivity_subset=SUBSET)
+                  arms=CORE+CONTROLS+ABLATE+LOW,stages=plan(),sensitivity_subset=SUBSET)
     log("CONFIG",config)
     write_json(folder/"protocol.json",config)
     write_json(folder/"scenarios.json",[asdict(c) for c in suite()])
-    write_json(folder/"order.json",[(p,c.id,a,m,r) for p,jobs in stages for c,a,m,r in jobs])
+    write_json(folder/"order.json",schedule_rows(design(suite())))
     account = Account()
-    reviews,rows = [],[]
+    reviews,rows = [],restore(folder.parent/PREVIOUS)
+    log("PREFIX",dict(source=PREVIOUS,verified=len(rows),remaining=sum(len(j) for _,j in stages)))
     report.step(1)
     with ThreadPoolExecutor(max_workers=WORKERS) as pool, (folder/"stream.jsonl").open("x",encoding="utf-8") as out:
         for phase,jobs in stages:
@@ -136,15 +173,10 @@ def main(orx):
             collect(pool,account,jobs,phase,rows,out,report)
             summary,comp = export(folder,rows,reviews)
             for record in summary:
-                if ((phase=="pilot")== (record["split"]=="dev")) and record["mode"]=="natural":
+                if record["split"]=="heldout" and record["mode"]=="natural":
                     log("STAGE_ARM",record)
             log("CHECKPOINT",dict(phase=phase,n=len(rows),usd_reserved_or_spent=account.charged,
                                   elapsed=time.perf_counter()-start,stop=account.fatal))
-            if phase=="pilot":
-                # Advance on protocol health and cost only, never on a favored result.
-                invalid = sum(r.get("grade_missing",False) or not r["answer"] for r in rows)
-                if account.charged>.24 or invalid>len(jobs)*.12:
-                    account.fatal = account.fatal or "pilot_gate"
             if account.fatal:
                 break
     if not account.fatal:
@@ -163,14 +195,16 @@ def main(orx):
         log("PAIR",row)
     primary = {r["arm"]:r["success"] for r in summary if
                r["split"]=="heldout" and r["mode"]=="natural" and not r["repeat"]}
-    totals = dict(n=len(rows),run_usd=account.charged,
+    totals = dict(n=len(rows),new_rows=len(rows)-PREFIX,run_usd=account.charged,
+                  new_calls=sum(r["api_calls_with_evaluation"] for r in rows[PREFIX:])+sum(r["calls"] for r in reviews),
+                  combined_estimate_including_reserves=account.charged+0.098001842,
                   calls=sum(r["api_calls_with_evaluation"] for r in rows)+sum(r["calls"] for r in reviews),
                   missing_cost=sum(r["all_usd"] is None for r in rows)+sum(r["usd"] is None for r in reviews),
                   elapsed=time.perf_counter()-start,stop=account.fatal,
                   pass_natural=primary,reviews=len(reviews))
     write_json(folder/"totals.json",totals)
     log("SUMMARY",totals)
-    report.step(1,completed=len(rows),spend_estimate=account.charged,
+    report.step(1,completed=len(rows)-PREFIX,spend_estimate=account.charged,
                 direct_pass=primary.get("A"),brain_pass=primary.get("C"),review_pass=primary.get("B"),
                 adaptive_pass=primary.get("E"))
     if account.fatal:

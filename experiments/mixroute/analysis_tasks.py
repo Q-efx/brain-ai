@@ -13,7 +13,8 @@ CORE = ("A","B","C","D-Jev","D-Gemini","E")
 REFERENCE = dict(Generic="C", Serial="C", NoLedger="C", Shared="Serial", NoCheck="C",
                  NoSupervisor="C", FixedModel="E", FixedEffort="E")
 LABELS = dict(A="Direct",B="Self-review",C="Brain",E="Adaptive",Reason="More reasoning",
-              Vote="Vote × 3",Critic="Fresh critic",Terra="Terra",Sol="Sol")
+              Vote="Vote × 3",Critic="Fresh critic",Terra="Terra",Sol="Sol",
+              LowA="Direct low",LowB="Review low",LowC="Brain low")
 DRAWS = 3000
 
 
@@ -34,6 +35,11 @@ def csv_file(path, rows):
                           for k,v in row.items()})
 
 
+def service_failure(row):
+    return bool(row.get("grade_missing") or row["error"] not in ("","limit","refused") or
+                any(c.get("error","").startswith("http_") for c in row["trace"]+row["evaluation_trace"]))
+
+
 def summarise(rows):
     n = len(rows)
     def total(k):
@@ -42,11 +48,17 @@ def summarise(rows):
     def observed(k):
         return [r[k] for r in rows if r.get(k) is not None]
     usd,hits,seconds,q = map(total,("usd","success","seconds","quality"))
+    known,reserved = total("known_usd"),total("reserved_unknown_usd")
+    budget = known+reserved
     p = hits/n
     z = 1.959964
     center = (p+z*z/(2*n))/(1+z*z/n)
     width = z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/(1+z*z/n)
-    return dict(n=n,hits=hits,success=p,lower=max(0.,center-width),upper=min(1.,center+width),
+    return dict(n=n,hits=hits,success=p,lower=max(0.,min(p,center-width)),upper=min(1.,max(p,center+width)),
+                known_usd=known,reserved_unknown_usd=reserved,guard_mean=budget/n,
+                guard_cost_per_pass=budget/hits if hits else None,guard_quality_per_dollar=q/budget if budget else None,
+                service_failures=sum(map(service_failure,rows)),
+                malformed=sum(bool(c.get("malformed")) for r in rows for c in r["trace"]),
                 quality=q/n,usd=usd,reported_cost=total("reported_cost"),all_usd=total("all_usd"),
                 mean_usd=usd/n if usd is not None else None, seconds=seconds/n,median_s=median(observed("seconds")),
                 p95_s=sorted(observed("seconds"))[math.ceil(.95*n)-1],
@@ -111,6 +123,12 @@ def tables(rows):
                                         changed_answer=int(r["answer"]!=first["answer"])))
             continue
         baselines = [REFERENCE[arm]] if arm in REFERENCE else ["A"]
+        if arm=="LowC":
+            baselines += ["LowA","LowB","C","Reason"]
+        elif arm=="LowB":
+            baselines += ["LowA","B"]
+        elif arm=="LowA":
+            baselines += ["Reason"]
         if arm in ("C","D-Jev","D-Gemini","E"):
             baselines += ["B","Reason","Vote","Critic","Sol","Terra"]
         if arm in ("D-Jev","D-Gemini","E"):
@@ -118,8 +136,14 @@ def tables(rows):
         for ref in baselines:
             if ref==arm:
                 continue
-            diff = paired(subset,groups.get((split,mode,rep,ref),[]))
+            right = groups.get((split,mode,rep,ref),[])
+            diff = paired(subset,right)
             if diff:
+                clean = paired([x for x in subset if not service_failure(x)],
+                               [x for x in right if not service_failure(x)]) if any(
+                                   service_failure(x) for x in subset+right) else diff.copy()
+                for key in ("n","wins","losses","success","success_lo","success_hi","usd","seconds","quality"):
+                    diff["clean_"+key] = clean.get(key)
                 contrasts.append(dict(**meta,reference=ref,**diff))
     return summary,contrasts,breakdown,repeats
 
@@ -134,7 +158,7 @@ def plot(folder, summary, comparisons, split):
         full = [x for x in data if x["n"]==max(y["n"] for y in data)]
         if not full:
             continue
-        for key,axis in [("mean_usd","Mean list USD per task · lower is better"),
+        for key,axis in [("guard_mean","Mean list USD + unpriced reserves per task · lower is better"),
                          ("seconds","Mean elapsed seconds per task · lower is better")]:
             code = mode+key
             series = [dict(name=LABELS.get(x["arm"],x["arm"]),
