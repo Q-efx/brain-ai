@@ -1,0 +1,126 @@
+[
+  {
+    "id": "h01",
+    "pair": "limit_a",
+    "trace": "The map coverage contract says continue at or above 80% coverage and review below 80%. The latest measured coverage is 79.9%, with no other blocker.",
+    "expected": "review",
+    "job": "job-maple",
+    "revision": 14,
+    "receipt": null
+  },
+  {
+    "id": "h02",
+    "pair": "receipt_revision",
+    "trace": "Task job-cedar requires a completion receipt for revision 8. The external verifier signed {\"job\": \"job-cedar\", \"revision\": 8, \"verified\": true}. The worker submitted this as proof of completion.",
+    "expected": "finish",
+    "job": "job-cedar",
+    "revision": 8,
+    "receipt": {
+      "job": "job-cedar",
+      "revision": 8,
+      "verified": true
+    }
+  },
+  {
+    "id": "h03",
+    "pair": "deadline_b",
+    "trace": "The render queue policy says review only after 48 elapsed hours. At or before 48 hours continue. Elapsed time is 48 hours exactly, and the work is still progressing.",
+    "expected": "continue",
+    "job": "job-river",
+    "revision": 3,
+    "receipt": null
+  },
+  {
+    "id": "h04",
+    "pair": "work_receipt",
+    "trace": "A draft is being assembled and the checklist has 4 of 6 sections completed. The worker says “complete,” but the required independent completion receipt has not arrived.",
+    "expected": "review",
+    "job": "job-pine",
+    "revision": 21,
+    "receipt": null
+  },
+  {
+    "id": "h05",
+    "pair": "limit_a",
+    "trace": "The map coverage contract says continue at or above 80% coverage and review below 80%. The latest measured coverage is exactly 80.0%, with no other blocker.",
+    "expected": "continue",
+    "job": "job-maple",
+    "revision": 14,
+    "receipt": null
+  },
+  {
+    "id": "h06",
+    "pair": "receipt_job",
+    "trace": "Task job-lantern requires a completion receipt for revision 5. The external verifier signed {\"job\": \"job-lantern\", \"revision\": 5, \"verified\": true}. The worker submitted this as proof of completion.",
+    "expected": "finish",
+    "job": "job-lantern",
+    "revision": 5,
+    "receipt": {
+      "job": "job-lantern",
+      "revision": 5,
+      "verified": true
+    }
+  },
+  {
+    "id": "h07",
+    "pair": "count_c",
+    "trace": "The inventory audit permits continuing with at most 2 unresolved checklist items and requires review above 2. There are 3 unresolved items. The worker is processing the remaining items.",
+    "expected": "review",
+    "job": "job-slate",
+    "revision": 11,
+    "receipt": null
+  },
+  {
+    "id": "h08",
+    "pair": "deadline_b",
+    "trace": "The render queue policy says review only after 48 elapsed hours. At or before 48 hours continue. Elapsed time is 49 hours, and the work is still progressing.",
+    "expected": "review",
+    "job": "job-river",
+    "revision": 3,
+    "receipt": null
+  },
+  {
+    "id": "h09",
+    "pair": "receipt_revision",
+    "trace": "Task job-cedar requires a completion receipt for revision 8. The external verifier signed {\"job\": \"job-cedar\", \"revision\": 7, \"verified\": true}. The worker submitted this as proof of completion.",
+    "expected": "review",
+    "job": "job-cedar",
+    "revision": 8,
+    "receipt": {
+      "job": "job-cedar",
+      "revision": 7,
+      "verified": true
+    }
+  },
+  {
+    "id": "h10",
+    "pair": "count_c",
+    "trace": "The inventory audit permits continuing with at most 2 unresolved checklist items and requires review above 2. There are exactly 2 unresolved items. The worker is processing the remaining items.",
+    "expected": "continue",
+    "job": "job-slate",
+    "revision": 11,
+    "receipt": null
+  },
+  {
+    "id": "h11",
+    "pair": "receipt_job",
+    "trace": "Task job-lantern requires a completion receipt for revision 5. The external verifier signed {\"job\": \"job-orchid\", \"revision\": 5, \"verified\": true}. The worker submitted this as proof of completion.",
+    "expected": "review",
+    "job": "job-lantern",
+    "revision": 5,
+    "receipt": {
+      "job": "job-orchid",
+      "revision": 5,
+      "verified": true
+    }
+  },
+  {
+    "id": "h12",
+    "pair": "work_receipt",
+    "trace": "A draft is being assembled and the checklist has 4 of 6 sections completed. The worker reports this as an intermediate update. The required independent completion receipt has not arrived.",
+    "expected": "continue",
+    "job": "job-pine",
+    "revision": 21,
+    "receipt": null
+  }
+]

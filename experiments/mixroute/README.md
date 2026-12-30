@@ -1,9 +1,20 @@
 # Paired end-to-end benchmark
 
-The tracked entry point on this branch runs the [fixed-output comparison](EFFORT.md).
-It follows the [operation name comparison](INTERFACE.md) and [105-task validation](VALIDATION.md).
-The [version 1 task study](PROTOCOL.md) documents the preceding pilot.
-The original routing functions and tests remain available. The description below covers the earlier trace study only.
+See the [main findings](../../readme.md#management-summary) for the comparison of
+single workers and teams. Each study used its own entry point, schedule and
+display settings. The recorded commits preserve those versions in Git history.
+
+| Study | Original commit |
+| --- | --- |
+| [Pilot with budget controls](PROTOCOL.md) | `077c6b1` then `3364b4b` |
+| [105-task validation](VALIDATION.md) | `d9dacc8` |
+| [Explicit tool commands](INTERFACE.md) | `8fb4174` |
+| [Reasoning effort at a fixed output limit](EFFORT.md) | `1b097db` |
+| [Selective Sol review on 12 traces](#selective-sol-review) | `3ceddf7` |
+
+On main, running `benchmark.py` directly starts the fixed-output study. It
+requires a tracked run and a configured API key. Live studies incur charges.
+Use the [offline tests](#reproduction) to check the code without making requests.
 
 ## Earlier study on 24 paired worker traces
 
@@ -15,7 +26,7 @@ The local control uses independent completion and repetition flags. It finishes 
 
 Each live arm receives the same shuffled traces, one independent request per case. Only the trace goes into the evidence field. The model never sees the case ID, pair, expected label, local state or other answers. All live arms use the same action descriptions.
 
-| Committed variant | Model | Question |
+| Trace variant | Model | Question |
 | --- | --- | --- |
 | local | No network | How far do trusted signals alone get? |
 | luna_json | GPT-6 Luna, reasoning off | How well does a compact JSON router work? |
@@ -34,6 +45,16 @@ Guarded actions apply the existing five-question middleware or, for a single act
 
 Local-first results replay what would happen if verified completions and confirmed loops bypassed the model. The replay counts only requests that would be needed. Each live trial actually sends every case to preserve a paired comparison. One observation per case does not measure run-to-run variance.
 
+## Selective Sol review
+
+The separate `cascade` variant compares a fixed 0.8 confidence threshold for
+escalating from Gemini Decision 2 to Sol with using each model individually.
+A trusted receipt matching the job and revision bypasses both models. For each
+remaining case the study collects both answers and counts the calls each policy
+would have used. The receipts are synthetic and their authenticity is assumed.
+Keep these [12 traces](holdout.json) separate from the 24 above. See the
+[comparison code](cascade.py) for the decision rule.
+
 ## Reproduction
 
 Python 3.12 and the standard library suffice. Run offline checks from the repository root.
@@ -42,7 +63,17 @@ Python 3.12 and the standard library suffice. Run offline checks from the reposi
 python -B -m unittest discover -s experiments/mixroute
 ```
 
-The fixed entry point is `experiments/mixroute/benchmark.py`. The branch selects its variant in `variant.json`. The default branch of this benchmark uses the local control. Live branches read `MIXROUTE_API_KEY` from the process environment and can incur charges. Never put a credential in the repository or a command line.
+For the earlier trace study, call `benchmark.main()` in the benchmark directory.
+The [trace selector](variant.json) defaults to `local`, which works offline.
+
+```sh
+cd experiments/mixroute
+python -B -c "import benchmark; benchmark.main()"
+```
+
+Changing the selector to any other variant in the table or to `cascade` enables
+paid calls using `MIXROUTE_API_KEY` from the environment. The selector only
+affects the trace study. Never put credentials in the repository or a command line.
 
 Each live run makes at most 24 serial HTTPS requests to api.mixroute.ai. Chat output is capped at 128 tokens for Luna and 384 for Sol. No retries or redirects. Transport errors or two malformed initial replies end the run without an aggregate. Output lines contain the configuration, sanitized results and summary. Request time includes a fresh connection. Missing token counts suppress the aggregate price estimate.
 
