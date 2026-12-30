@@ -144,10 +144,10 @@ class Unavailable(Exception):
     """A fixed diagnostic code only. Never include a response, URL or credential."""
 
 
-def post(path, body, key):
+def post(path, body, key, *, max_bytes=6000):
     # A new HTTPS connection for each request. No redirect, retry or other provider.
     data = json.dumps(body).encode()
-    if len(data) > 6000:
+    if len(data) > max_bytes:
         raise Unavailable("request_size")
     conn = http.client.HTTPSConnection("api.mixroute.ai", timeout=40)
     try:

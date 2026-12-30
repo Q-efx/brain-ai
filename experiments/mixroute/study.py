@@ -1,0 +1,174 @@
+"""Fixed live protocol. Use the project's tracked entry point. No credentials in configuration."""
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import asdict
+from pathlib import Path
+import json
+import os
+import random
+import shutil
+import time
+
+from analysis_tasks import export,write_json
+from audit_tasks import assess, review
+from meter import Account, RATES, MAX_USD, SOL, TERRA
+from players import ABLATE, CORE, CONTROLS, execute
+from tasks_v1 import suite
+
+ROOT = Path(__file__).parent
+SEED = 781671
+WORKERS = 4
+SUBSET = ("locker","shards","reroute","cohorts","handoff","rebuild","gate")
+
+
+def design(cases):
+    rng = random.Random(SEED)
+    by_split = lambda split:[c for c in cases if c.split==split]
+    dev,main = by_split("dev"),by_split("heldout")
+    common = [c for c in main if c.id in SUBSET]
+    def cross(tasks,arms,mode="natural",repeat=0):
+        return [(c,a,mode,repeat) for c in tasks for a in arms]
+    phases = [
+        ("pilot",cross(dev,CORE+CONTROLS)),
+        ("comparison",cross(main,CORE+CONTROLS[:3])+cross(common,CONTROLS[3:])
+         +cross(main,CORE+CONTROLS[:2],"money")+cross(main,CORE+CONTROLS[:2],"tokens")),
+        ("sensitivity",cross(common,ABLATE)+cross(common,CORE,repeat=1))]
+    for _,jobs in phases:
+        rng.shuffle(jobs)
+    return phases
+
+
+def plan():
+    return [dict(phase="setup",of=1)]+[
+        dict(phase=name,of=len(jobs),unit="tasks") for name,jobs in design(suite())]+[
+            dict(phase="review",of=2,unit="reviews"),dict(phase="export",of=1)]
+
+
+def output_folder():
+    run_id = os.environ.get("ORX_RUN_ID","")
+    if not run_id or not all(ch in "0123456789abcdef-" for ch in run_id):
+        raise SystemExit("A tracked run identifier is required.")
+    return Path.home()/".local"/"share"/"openresearch"/"files"/"brain-ai"/"paired-tasks"/run_id
+
+
+def log(kind,obj):
+    print(kind,json.dumps(obj,ensure_ascii=True,allow_nan=False),flush=True)
+
+
+def trial(account,case,arm,mode,repeat,order,phase):
+    r = dict(id=case.id,category=case.category,difficulty=case.difficulty,split=case.split,
+             arm=arm,mode=mode,repeat=repeat,order=order,phase=phase)
+    r.update(execute(case.ticket,arm,mode,account))
+    return assess(account,case,r)
+
+
+def collect(pool,account,jobs,phase,rows,out,report):
+    todo = iter(enumerate(jobs,len(rows)+1))
+    pending = set()
+    done_count = 0
+    while True:
+        while len(pending)<WORKERS and not account.fatal:
+            item = next(todo,None)
+            if item is None:
+                break
+            order,args = item
+            pending.add(pool.submit(trial,account,*args,order,phase))
+        if not pending:
+            return
+        done,pending = wait(pending,return_when=FIRST_COMPLETED)
+        for f in done:
+            r = f.result()
+            rows.append(r)
+            done_count += 1
+            out.write(json.dumps(r,allow_nan=False)+"\n")
+            out.flush()
+            log("RESULT",{k:r[k] for k in ("id","arm","mode","repeat","order","success","quality",
+                "route","error","denied","calls","input_tokens","output_tokens","usd","evaluation_usd",
+                "seconds","checks","regressed","repaired","recovered")})
+            report.row("tasks",case=r["id"],arm=r["arm"],mode=r["mode"],quality=r["quality"],
+                       outcome="correct" if r["success"] else "wrong",latency=r["seconds"])
+            report.step(done_count,completed=len(rows),spend_estimate=account.charged)
+            report.spend(account.charged)
+
+
+def audit_packet(summary,comp,rows):
+    # Independent reviewers see unrounded numerators, arm sizes and paired exceptions.
+    subset = [r for r in rows if r["split"]=="heldout" and r["mode"]=="natural" and not r["repeat"]]
+    if not subset:
+        subset = rows
+    split = subset[0]["split"]
+    totals = [{k:x[k] for k in ("arm","mode","n","hits","quality","usd","seconds","limits","errors",
+                                "recruited","regress")} for x in summary if x["split"]==split and not x["repeat"]]
+    diffs = [{k:x[k] for k in ("arm","reference","n","wins","losses","exact_p")}
+             for x in comp if x["mode"]=="natural" and x["split"]==split and x["reference"] in ("A","C")]
+    cases = {i:{"passed":sorted(r["arm"] for r in subset if r["id"]==i and r["success"]),
+                "failed":sorted(r["arm"] for r in subset if r["id"]==i and not r["success"])}
+             for i in sorted(set(r["id"] for r in subset))}
+    return dict(split=split,summary=totals,paired_natural=diffs,items_natural=cases)
+
+
+def main(orx):
+    stages = design(suite())
+    report = orx.progress(total=1,phase="setup",interval=.2)
+    if not os.environ.get("MIXROUTE_API_KEY","").strip():
+        raise SystemExit("Missing MIXROUTE_API_KEY. No requests sent.")
+    folder = output_folder()
+    folder.mkdir(parents=True,exist_ok=False)
+    for name in ("analysis_tasks.py","orx-chart.html","orx_chart.py","PROTOCOL.md"):
+        shutil.copyfile(ROOT/name,folder/name)
+    start = time.perf_counter()
+    config = dict(seed=SEED,version=1,run=folder.name,commit=os.environ.get("ORX_COMMIT"),
+                  concurrency=WORKERS,rates_per_million=RATES,primary="strict completion",
+                  run_ceiling_usd=MAX_USD,network_retries=0,
+                  arms=CORE+CONTROLS+ABLATE,stages=plan(),sensitivity_subset=SUBSET)
+    log("CONFIG",config)
+    write_json(folder/"protocol.json",config)
+    write_json(folder/"scenarios.json",[asdict(c) for c in suite()])
+    write_json(folder/"order.json",[(p,c.id,a,m,r) for p,jobs in stages for c,a,m,r in jobs])
+    account = Account()
+    reviews,rows = [],[]
+    report.step(1)
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool, (folder/"stream.jsonl").open("x",encoding="utf-8") as out:
+        for phase,jobs in stages:
+            report.phase(phase,total=len(jobs),unit="tasks")
+            collect(pool,account,jobs,phase,rows,out,report)
+            summary,comp = export(folder,rows,reviews)
+            for record in summary:
+                if ((phase=="pilot")== (record["split"]=="dev")) and record["mode"]=="natural":
+                    log("STAGE_ARM",record)
+            log("CHECKPOINT",dict(phase=phase,n=len(rows),usd_reserved_or_spent=account.charged,
+                                  elapsed=time.perf_counter()-start,stop=account.fatal))
+            if phase=="pilot":
+                # Advance on protocol health and cost only, never on a favored result.
+                invalid = sum(r.get("grade_missing",False) or not r["answer"] for r in rows)
+                if account.charged>.24 or invalid>len(jobs)*.12:
+                    account.fatal = account.fatal or "pilot_gate"
+            if account.fatal:
+                break
+    if not account.fatal:
+        report.phase("review",total=2,unit="reviews")
+        packet = audit_packet(summary,comp,rows)
+        for i,model in enumerate((SOL,TERRA),1):
+            reviews.append(review(account,model,packet))
+            log("REVIEW",reviews[-1])
+            report.step(i)
+            report.spend(account.charged)
+    report.phase("export",total=1)
+    summary,comp = export(folder,rows,reviews)
+    for row in summary:
+        log("ARM",row)
+    for row in comp:
+        log("PAIR",row)
+    primary = {r["arm"]:r["success"] for r in summary if
+               r["split"]=="heldout" and r["mode"]=="natural" and not r["repeat"]}
+    totals = dict(n=len(rows),run_usd=account.charged,
+                  calls=sum(r["api_calls_with_evaluation"] for r in rows)+sum(r["calls"] for r in reviews),
+                  missing_cost=sum(r["all_usd"] is None for r in rows)+sum(r["usd"] is None for r in reviews),
+                  elapsed=time.perf_counter()-start,stop=account.fatal,
+                  pass_natural=primary,reviews=len(reviews))
+    write_json(folder/"totals.json",totals)
+    log("SUMMARY",totals)
+    report.step(1,completed=len(rows),spend_estimate=account.charged,
+                direct_pass=primary.get("A"),brain_pass=primary.get("C"),review_pass=primary.get("B"),
+                adaptive_pass=primary.get("E"))
+    if account.fatal:
+        raise SystemExit("Guard stopped study: "+account.fatal+". Partial rows retained separately.")

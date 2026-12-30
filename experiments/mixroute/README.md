@@ -1,4 +1,9 @@
-# Supervising 24 paired worker traces
+# Paired end-to-end benchmark
+
+The tracked entry point on this branch runs the [version 1 task study](PROTOCOL.md).
+The original routing functions and tests remain available. The description below covers the earlier trace study only.
+
+## Earlier study on 24 paired worker traces
 
 Each of 12 pairs contains two different correct actions. The suite has eight examples each of **continue**, **review** and **finish**. Cases cover progress, conflicting evidence, stuck workers, quoted instructions, verification and strict numeric or time boundaries. The examples and reference judgments are synthetic. No production action runs.
 

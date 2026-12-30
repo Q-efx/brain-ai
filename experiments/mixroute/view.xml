@@ -1,22 +1,15 @@
-<signal name="correct" label="Direct decisions" better="higher" digits="0" unit="/24" />
-<signal name="guarded_correct" label="After safeguards" better="higher" digits="0" unit="/24" />
-<signal name="gated_correct" label="Local checks first (replay)" better="higher" digits="0" unit="/24" />
-<signal name="pairs_correct" label="Both cases correct" better="higher" digits="0" unit="/12" />
-<signal name="missed_reviews" label="Missed reviews" better="lower" digits="0" />
-<signal name="raw_false_finish" label="False completions" better="lower" digits="0" />
-<signal name="running_accuracy" label="Direct accuracy" scale="100" unit="%" digits="1" better="higher" />
-<signal name="calls" label="Requests" digits="0" better="lower" />
-<signal name="input_tokens" label="Input tokens" digits="0" better="lower" />
-<signal name="output_tokens" label="Output tokens" digits="0" better="lower" />
-<signal name="list_usd" label="Estimated list cost" unit=" USD" digits="6" better="lower" />
-<signal name="median_ms" label="Median request time" unit=" ms" digits="0" better="lower" />
-<view headline="correct running_accuracy">
-  <stats of="correct guarded_correct gated_correct" />
-  <cells from="items" title="Direct decisions by trace" />
-  <bars from="items" by="category" title="Accuracy by expected action" />
-  <chart y="running_accuracy" phase="evaluate" title="Cumulative accuracy" />
-  <stats of="pairs_correct missed_reviews raw_false_finish" />
-  <stats of="calls input_tokens output_tokens" />
-  <stats of="list_usd median_ms" />
-  <table name="items" columns="case category raw guarded outcome" last="24" />
+<signal name="completed" label="Task executions" digits="0" />
+<signal name="spend_estimate" label="List USD including evaluation and unknown reserves" digits="5" unit=" USD" better="lower" />
+<signal name="direct_pass" label="Direct" digits="1" unit="%" scale="100" better="higher" />
+<signal name="review_pass" label="Self-review" digits="1" unit="%" scale="100" better="higher" />
+<signal name="brain_pass" label="Brain" digits="1" unit="%" scale="100" better="higher" />
+<signal name="adaptive_pass" label="Adaptive" digits="1" unit="%" scale="100" better="higher" />
+<signal name="quality" label="Quality" digits="2" better="higher" />
+<signal name="latency" label="End-to-end" digits="2" unit=" s" better="lower" />
+<view headline="direct_pass completed">
+  <stats of="completed spend_estimate" />
+  <text>Held-out success below uses the natural mode and first attempts. Live rows cover all modes.</text>
+  <stats of="direct_pass review_pass brain_pass adaptive_pass" />
+  <cells from="tasks" title="Recent task outcomes in completion order" />
+  <table name="tasks" columns="case arm mode quality latency outcome" last="18" />
 </view>
