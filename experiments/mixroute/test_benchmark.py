@@ -38,6 +38,10 @@ class Routing(TestCase):
                 elif model == r.GEMINI:
                     self.assertEqual(json.loads(body["input"]), data)
                     self.assertEqual(len(body["questions"]), 1 if variant == "gemini_choice" else 5)
+                elif model == r.JEV:
+                    self.assertEqual(path, "/v1/systemone")
+                    self.assertIn(body["state"], (data, c["trace"], json.dumps(data, ensure_ascii=False), json.dumps(data)))
+                    self.assertEqual(len(body["questions"]), 1 if variant == "jev_choice" else 5)
                 else:
                     self.assertEqual(body["input"][0]["content"][0]["data"], data)
                     self.assertEqual(len(body["questions"]), 1 if variant == "luna_choice" else 5)
